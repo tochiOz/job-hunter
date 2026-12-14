@@ -1,0 +1,10 @@
+# private personal config
+config/profile.md
+config/answer-bank.md
+config/cv_content.json
+# generated files
+*.pdf
+*.html
+*.png
+__pycache__/
+.DS_Store

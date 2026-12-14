@@ -1,0 +1,26 @@
+# Ground rules and setup
+
+## Personal config
+The user's details live in private files that are not in the public repo:
+- `config/profile.md`: who they are, target roles, locations, pay floor, companies to skip, tracker link, email accounts.
+- `config/answer-bank.md`: default answers for application forms.
+- `config/cv_content.json`: CV content, variants, bullet library and cover-letter evidence.
+
+Look for them in this order and use the first found:
+1. `${CLAUDE_PLUGIN_ROOT}/config/` (present in the user's privately installed copy).
+2. The attached Claude Project docs under `claude/job-hunter/` (read with the Projects tool).
+3. If neither exists, ask the user for the missing details and offer to create the files from the `*.example.*` templates.
+
+Never invent a claim that is not in these files or stated by the user in the conversation.
+
+## Rules (never skip)
+1. Show every job posting to the user and get explicit approval before applying. Approval for one job is not approval for another.
+2. Ask before answering any form question not in the answer bank, and before any salary answer that differs from the default.
+3. Never send a LinkedIn connection request, message or comment without the user's approval of the exact text. Reactions to posts they approved are fine.
+4. Keep LinkedIn activity human-paced: at most about 8 reactions or comments and 5 connection requests per day.
+5. Writing done for the user (cover letters, comments, messages, posts) must read naturally. Run it through the humanizer skill if available, and follow any writing preferences in `config/profile.md`.
+6. Never enter passwords, government IDs or financial details. If a site needs sign-in, ask the user to sign in.
+7. Applications and LinkedIn actions need the user's computer on with the Claude desktop app open; do those steps with the user present. Search, scoring and email checks can run unattended.
+
+## Tracker
+The tracker is a spreadsheet whose link is in `config/profile.md`. Expected columns on the "Applications" sheet: A Company, B Role, C Status, D Next step, E Last activity, F Deadline, G Location, H Pay, I Fit, J Link, K Notes. Status options: To apply, Applied, Under review, Interviewing, Offer / invite, Not advanced, Declined. For a Claude Sheet, use the Claude Docs tools (guide topic.sheets first) and always read before writing.

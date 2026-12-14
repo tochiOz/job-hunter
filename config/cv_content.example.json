@@ -1,0 +1,67 @@
+{
+ "contact": {
+  "name": "YOUR NAME",
+  "address": "City, Province",
+  "phone": "(000) 000-0000",
+  "email": "you@example.com",
+  "linkedin": "linkedin.com/in/your-profile",
+  "github": "github.com/your-handle"
+ },
+ "jobs": {
+  "job1": {
+   "title": "Senior Software Engineer",
+   "company": "Example Corp",
+   "loc": "Toronto, ON",
+   "dates": "Jan 2022 – Present"
+  }
+ },
+ "bullets": {
+  "j1_api": "Built REST APIs in Node.js that ...",
+  "j1_tests": "Wrote automated tests with Jest that ..."
+ },
+ "variants": {
+  "backend": {
+   "headline": "Senior Software Engineer | Backend | Node.js, TypeScript",
+   "summary": "Backend engineer with N years of ...",
+   "skills": [
+    [
+     "Backend",
+     "Node.js, TypeScript"
+    ],
+    [
+     "Databases",
+     "PostgreSQL"
+    ]
+   ],
+   "jobs": [
+    [
+     "job1",
+     [
+      "j1_api",
+      "j1_tests"
+     ]
+    ]
+   ]
+  }
+ },
+ "certifications": [
+  "Your certification — Month Year"
+ ],
+ "education": [
+  [
+   "Degree, Field",
+   "2016 – 2020",
+   "School, City"
+  ]
+ ],
+ "languages": [
+  "English — Fluent"
+ ],
+ "cover_letter": {
+  "contact_line": "City, Province | phone | email | linkedin",
+  "signature": "Your Name",
+  "evidence": {
+   "integrations": "At Example Corp I built ..."
+  }
+ }
+}

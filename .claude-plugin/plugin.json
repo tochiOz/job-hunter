@@ -1,0 +1,7 @@
+{
+  "name": "tochi-job-hunter",
+  "version": "0.1.0",
+  "description": "Job-search agent: daily search and scoring of Canadian roles, tailored CVs and cover letters, approved applications, LinkedIn networking with staff at target companies, and reply tracking from Gmail and LinkedIn.",
+  "author": { "name": "Tochukwu Ozurumba", "url": "https://github.com/tochiOz" },
+  "keywords": ["job search", "applications", "linkedin", "cv", "cover letter"]
+}
