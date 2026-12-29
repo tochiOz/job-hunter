@@ -9,9 +9,11 @@
 - Certifications: 
 
 ## Targets
+- Market: 
 - Locations: 
 - Roles: 
 - Pay: 
+- Extra job boards: 
 - Skip these companies: 
 - Freshness: 
 
@@ -23,3 +25,4 @@
 - Email account to check for replies: 
 - Contact email for applications: 
 - LinkedIn profile URL: 
+- Application records folder: 

@@ -2,6 +2,8 @@
 config/profile.md
 config/answer-bank.md
 config/cv_content.json
+# private application records (posting, answers and files sent)
+applications/
 # generated files
 *.pdf
 *.html

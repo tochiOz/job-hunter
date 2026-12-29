@@ -1,6 +1,6 @@
 ---
 name: job-search
-description: Run the user's daily job search across LinkedIn, Canadian job boards and company hiring sites, score about 10 new roles and present the top 5 for approval. Use when the user says "find jobs", "morning search", "job search", "find me 10 jobs", "what's new today", or when the scheduled morning job-search task fires.
+description: Run the user's daily job search across LinkedIn, the job boards for the user's market and company hiring sites, score about 10 new roles and present the top 5 for approval. Use when the user says "find jobs", "morning search", "job search", "find me 10 jobs", "what's new today", or when the scheduled morning job-search task fires.
 ---
 
 # Daily job search
