@@ -102,12 +102,17 @@ const STORE_KEY = "jobhunter-setup-v1";
 
 /* Answer-bank questions, in the order they are written to answer-bank.md.
    `label` is the exact text in the first column, so the skills can find it. */
+/* Answer-bank questions, in the order they are written to answer-bank.md.
+   [label, hint, optional]. `label` is the exact text in the first column, so the skills can find it.
+   Optional answers that are left empty are asked on the form, or declined for self-identification. */
+const REQUIRED_ANSWERS = ["Name","Email","Phone","Location","Work authorization","Requires sponsorship"];
 const ANSWER_FIELDS = [
   ["Contact", [
     ["Name", "Full legal name"],
     ["Preferred name", "If different from your legal name"],
     ["Email", "Email to put on applications"],
     ["Phone", "Include country code, e.g. +1 (705) 555-0100"],
+    ["Phone type", "Mobile or landline (Workday asks)"],
     ["Location", "City, province/state, country"],
     ["Address (if required)", "Only used when a form requires it"],
     ["Postal / ZIP code", ""],
@@ -123,31 +128,54 @@ const ANSWER_FIELDS = [
     ["Right to work depends on a visa or permit", "Yes / No, with a one-line detail if Yes"],
     ["Security clearance", "Hold one? Able and willing to obtain one? Citizenship or residency limits?"],
     ["Background check consent", "Default answer when a form asks"],
+    ["18 or older", "Yes / No"],
+  ]],
+  ["Screening questions", [
     ["Previously worked at this company", "Default: No / Not applicable"],
+    ["Previously interviewed at this company", "Default answer; the skill still checks your tracker"],
+    ["Previously offered a job at this company", "Default answer"],
+    ["Introduced by a recruitment agency (last 12 months)", "Default answer"],
     ["Relatives or close relationships at the company", "Default answer, e.g. No"],
     ["Government official or relative of one", "Default answer, e.g. No"],
+    ["Conflicts of interest", "Roles or financial interests at related companies; default answer, e.g. No"],
+    ["Referred by a senior leader at a client or partner", "Default answer, e.g. No"],
+    ["Outside business activities you would keep", "e.g. contract or advisory work you plan to continue, or None"],
   ]],
   ["Availability and pay", [
     ["Notice period / start", "e.g. Available immediately"],
     ["Salary expectation", "Default figure and currency"],
     ["Salary rule", "When to confirm before using the default, e.g. if the posted range is far off, or for hourly roles"],
+    ["Accept the posted salary range", "Default answer when a form asks, e.g. Yes if the range is at or above my default"],
     ["Open to hybrid", "Yes / No, and which cities"],
-    ["Open to relocation", "Yes / No, and where"],
+    ["Maximum office days per week", "e.g. 2"],
+    ["Cities you would commute to", "e.g. Sudbury; Toronto occasionally"],
     ["Comfortable with on-site days", "e.g. Toronto up to 2 days a week"],
+    ["Open to relocation", "Yes / No, and where"],
+    ["Need relocation assistance", "Yes / No"],
+    ["Willing to travel", "e.g. Up to 25%"],
+    ["Time zone", "e.g. Eastern (ET)"],
   ]],
   ["Standard answers", [
-    ["Years of experience", ""],
+    ["Years of experience", "Total professional years"],
     ["English", "e.g. Fluent (speaking, reading, writing)"],
     ["Other languages", ""],
+    ["Language levels (1–5)", "For forms that rate reading, writing, speaking, e.g. English 5/5/5"],
     ["How did you hear about us (default)", "e.g. LinkedIn"],
+    ["Where you learned about companies (default)", "e.g. LinkedIn"],
     ["Talent pool / future roles consent", "Yes / No"],
     ["SMS / WhatsApp updates", "Opt in / Opt out"],
     ["Uses AI coding tools", "Only what is true for you"],
+    ["AI tools usage level", "For pick-one questions, e.g. Regularly use them to speed up tasks"],
   ]],
   ["Optional self-identification", [
     ["Optional diversity questions", "Default: leave blank, or Decline to self-identify where a choice is required"],
+    ["Pronouns (if you choose to share)", "Leave empty to skip"],
     ["Gender (if you choose to answer)", "Leave empty to decline"],
+    ["Gender identity (if you choose to answer)", "Some forms ask this separately from gender or sex. Leave empty to decline"],
     ["Race / ethnicity (if you choose to answer)", "Leave empty to decline"],
+    ["Visible minority (Canada, if you choose to answer)", "Leave empty to decline"],
+    ["Indigenous identity (if you choose to answer)", "Leave empty to decline"],
+    ["2SLGBTQ+ (if you choose to answer)", "Leave empty to decline"],
     ["Disability (if you choose to answer)", "Leave empty to decline"],
     ["Veteran status (if you choose to answer)", "Leave empty to decline"],
   ]],
@@ -184,6 +212,7 @@ const BLANK = () => ({
   profile: {},
   answers: {},
   extraAnswers: [],
+  techYears: [],     // [[technology, years, note]]
   cv: {
     contact: {name:"",address:"",phone:"",email:"",linkedin:"",github:""},
     jobs: [],          // [{key,title,company,loc,dates}]
@@ -197,7 +226,7 @@ const BLANK = () => ({
   }
 });
 
-let S = load() || BLANK();
+let S = Object.assign(BLANK(), load() || {});
 let current = "profile";
 
 /* ------------------------------ storage ------------------------------ */
@@ -274,10 +303,17 @@ function renderAnswers(){
   for(const [group, fields] of ANSWER_FIELDS){
     const g = h("div",{class:"grid"});
     for(const [label,hint] of fields){
-      g.append(field(label, S.answers[label], v=>{S.answers[label]=v; save();}, {hint, required: ["Name","Email","Phone","Location","Work authorization","Requires sponsorship"].includes(label)}));
+      const req = REQUIRED_ANSWERS.includes(label);
+      g.append(field(label, S.answers[label], v=>{S.answers[label]=v; save();}, {hint, required:req, optional:!req}));
     }
-    out.push(card(group, group==="Optional self-identification" ? "Only fill these if you want them answered for you. Empty means the skill leaves the question blank, or picks \"Decline\" when the form forces a choice." : null, g));
+    const hints = {
+      "Contact": "Only the fields without \"(optional)\" are needed. Empty optional answers are asked when a form needs them.",
+      "Screening questions": "All optional. Fill the ones you want answered the same way every time; empty ones are asked on the form.",
+      "Optional self-identification": "Only fill these if you want them answered for you. Empty means the skill leaves the question blank, or picks \"Decline\" when the form forces a choice."
+    };
+    out.push(card(group, hints[group]||null, g));
   }
+  out.push(techYearsCard());
   const extra = h("div",{});
   S.extraAnswers.forEach((r,i)=>{
     extra.append(h("div",{class:"list-row two"},
@@ -472,11 +508,72 @@ function renderEvidence(){
     h("button",{class:"btn small", onclick:()=>{const taken=new Set(S.cv.cover_letter.evidence.map(e=>e.key)); S.cv.cover_letter.evidence.push({key:uniqueKey("theme",taken),text:""}); save(); render();}},"+ Add evidence"))];
 }
 
+
+/* ------------------------------ years by technology ------------------------------ */
+function techYearsCard(){
+  const wrap=h("div",{});
+  S.techYears.forEach((r,i)=>wrap.append(h("div",{class:"list-row three"},
+    h("input",{placeholder:"Technology, e.g. Node.js", value:r[0], oninput:e=>{r[0]=e.target.value; save();}}),
+    h("input",{placeholder:"Years, e.g. 6", value:r[1], oninput:e=>{r[1]=e.target.value; save();}}),
+    h("input",{placeholder:"Note (optional)", value:r[2]||"", oninput:e=>{r[2]=e.target.value; save();}}),
+    h("button",{class:"btn small danger", onclick:()=>{S.techYears.splice(i,1); save(); render();}},"Remove"))));
+  return card("Years of experience by technology (optional)",
+    "For questions like \"How many years have you worked with Java?\". Empty or missing technologies are asked on the form. \"Estimate from my CV\" adds up the time in roles whose bullets mention each technology and rounds down, so it never claims more than your CV shows. Check and edit the numbers.",
+    wrap,
+    h("div",{class:"row"},
+      h("button",{class:"btn small", onclick:()=>{S.techYears.push(["","",""]); save(); render();}},"+ Add technology"),
+      h("button",{class:"btn small", onclick:estimateTechYears},"Estimate from my CV")));
+}
+const MONTHS={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function parseRange(dates){
+  const parts=(dates||"").split(/\s*(?:–|—|-|to)\s*/i); if(parts.length<2) return null;
+  const one=(t,end)=>{ t=t.trim().toLowerCase(); if(/present|current|now/.test(t)){ const d=new Date(); return d.getFullYear()*12+d.getMonth(); }
+    const y=(t.match(/(19|20)\d{2}/)||[])[0]; if(!y) return null; const m=MONTHS[(t.match(/[a-z]{3}/)||[""])[0]];
+    return (+y)*12+(m!=null?m:(end?11:0)); };
+  const a=one(parts[0],false), b=one(parts[parts.length-1],true);
+  return (a!=null && b!=null && b>=a) ? [a,b+1] : null;
+}
+function techRegex(t){ const esc=t.trim().replace(/[.*+?^${}()|[\]\\]/g,"\\$&"); return new RegExp("(^|[^A-Za-z0-9])"+esc+"(?![A-Za-z0-9])","i"); }
+function monthsFor(tech){
+  const re=techRegex(tech), spans=[], where=[];
+  for(const j of S.cv.jobs){
+    const text=S.cv.bullets.filter(b=>b.job===j.key).map(b=>b.text).join(" ")+" "+j.title;
+    if(!re.test(text)) continue;
+    const r=parseRange(j.dates); if(!r) continue;
+    spans.push(r); where.push(j.company||j.title);
+  }
+  spans.sort((x,y)=>x[0]-y[0]);
+  let total=0, cur=null;
+  for(const sp of spans){ if(!cur||sp[0]>cur[1]){ if(cur) total+=cur[1]-cur[0]; cur=sp.slice(); } else cur[1]=Math.max(cur[1],sp[1]); }
+  if(cur) total+=cur[1]-cur[0];
+  return {months:total, where};
+}
+function estimateTechYears(){
+  if(!S.cv.jobs.length){ toast("Add your roles first, or autofill from your resume."); return; }
+  const fmt=m=>{ const y=Math.floor(m/6)/2; return y>=1? String(y).replace(/\.0$/,"") : (m>0?"Less than 1":"0"); };
+  let rows=S.techYears.filter(r=>r[0].trim());
+  if(!rows.length){
+    // Start from the technologies named in the CV versions' skill lists.
+    const names=new Set();
+    S.cv.variants.forEach(v=>v.skills.forEach(([,list])=>(list||"").split(/[,;]/).forEach(x=>{ const t=x.replace(/\(.*?\)/g,"").trim(); if(t && t.length<=20 && /[A-Z0-9]/.test(t)) names.add(t); })));
+    rows=[...names].map(t=>[t,"",""]);
+  }
+  let filled=0;
+  for(const r of rows){
+    if(r[1] && r[1].trim()) continue;
+    const {months, where}=monthsFor(r[0]);
+    if(months>0){ r[1]=fmt(months); r[2]="Estimated from: "+[...new Set(where)].join(", "); filled++; }
+  }
+  S.techYears = rows.filter(r=>r[1] || S.techYears.includes(r)).sort((a,b)=>(parseFloat(b[1])||0)-(parseFloat(a[1])||0));
+  save(); render();
+  toast(filled? `Estimated ${filled} technolog${filled===1?"y":"ies"}. Check the numbers.` : "No technologies found in your bullets. Add them by hand.");
+}
+
 /* ------------------------------ validation ------------------------------ */
 function validate(){
   const I=[]; const err=(tab,msg)=>I.push({tab,level:"err",msg}); const warn=(tab,msg)=>I.push({tab,level:"warn",msg});
   if(!S.profile.name) err("profile","Profile: add your name and city.");
-  for(const k of ["Name","Email","Phone","Location","Work authorization","Requires sponsorship"]) if(!(S.answers[k]||"").trim()) err("answers",`Answer bank: "${k}" is empty.`);
+  for(const k of REQUIRED_ANSWERS) if(!(S.answers[k]||"").trim()) err("answers",`Answer bank: "${k}" is empty.`);
   const c=S.cv.contact;
   for(const [k,l] of [["name","name"],["phone","phone"],["email","email"]]) if(!c[k]) err("contact",`CV basics: contact ${l} is empty.`);
   if(c.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email)) err("contact","CV basics: the email does not look valid.");
@@ -523,6 +620,8 @@ function buildAnswers(){
     for(const [label] of fields) L.push(`| ${md(label)} | ${md(S.answers[label])} |`);
     L.push("");
   }
+  const tech=S.techYears.filter(r=>r[0].trim());
+  if(tech.length){ L.push("## Years by technology","","| Technology | Years | Notes |","|---|---|---|"); tech.forEach(r=>L.push(`| ${md(r[0])} | ${md(r[1])} | ${md(r[2])} |`)); L.push(""); }
   const extra=S.extraAnswers.filter(r=>r[0].trim());
   if(extra.length){ L.push("## Other questions","","| Question | Answer |","|---|---|"); extra.forEach(r=>L.push(`| ${md(r[0])} | ${md(r[1])} |`)); L.push(""); }
   return L.join("\n");
@@ -575,10 +674,17 @@ function importCv(obj){
 function importAnswers(text){
   const known=new Map(); ANSWER_FIELDS.forEach(([,f])=>f.forEach(([l])=>known.set(norm(l),l)));
   const aliases={ "address": "Address (if required)", "notice period / start": "Notice period / start", "notice period": "Notice period / start", "start date": "Notice period / start", "years": "Years of experience", "most recent employer": "Current or most recent employer", "current employer": "Current or most recent employer" };
-  let n=0;
+  let n=0, section="";
+  const cells=line=>line.trim().replace(/^\|/,"").replace(/\|$/,"").split(/(?<!\\)\|/).map(c=>c.trim().replace(/\\\|/g,"|").replace(/<br>/g,"\n"));
   for(const line of text.split(/\r?\n/)){
-    const m=line.match(/^\|\s*(.+?)\s*\|\s*(.*?)\s*\|\s*$/); if(!m) continue;
-    const q=m[1].replace(/\\\|/g,"|"), a=m[2].replace(/\\\|/g,"|").replace(/<br>/g,"\n");
+    const hm=line.match(/^##\s+(.*)/); if(hm){ section=norm(hm[1]); continue; }
+    if(!/^\s*\|/.test(line)) continue;
+    const c=cells(line);
+    if(c.every(x=>/^:?-+:?$/.test(x)) || /^(question|technology)$/i.test(c[0])) continue;
+    if(section.startsWith("years by technology")){
+      const ex=S.techYears.find(r=>norm(r[0])===norm(c[0])); if(ex){ ex[1]=c[1]||""; ex[2]=c[2]||""; } else S.techYears.push([c[0],c[1]||"",c[2]||""]); n++; continue;
+    }
+    const q=c[0], a=c.slice(1).join(" | ");
     if(/^-+$/.test(q.replace(/:/g,"")) || /^question$/i.test(q)) continue;
     const key = known.get(norm(q)) || aliases[norm(q)];
     if(key){ S.answers[key]=a; n++; }

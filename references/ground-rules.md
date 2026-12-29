@@ -15,6 +15,10 @@ If a file is missing details a task needs (for example no CV version for the kin
 
 In the answer bank, an empty answer under "Optional self-identification" means: leave the question blank, or choose the "Decline to self-identify" option when the form requires a choice. Never infer these answers.
 
+Only name, email, phone, location, work authorization and sponsorship are required in the answer bank. Any other answer may be empty: when a form asks something the bank leaves empty, ask the user on that form rather than guessing.
+
+For "how many years with <technology>" questions, use the "Years by technology" table. Never give a number above what the roles in `config/cv_content.json` support. If a technology is missing from the table, ask the user.
+
 Never invent a claim that is not in these files or stated by the user in the conversation.
 
 ## Rules (never skip)
