@@ -9,7 +9,7 @@ The user's details live in private files that are not in the public repo:
 Look for them in this order and use the first found:
 1. `${CLAUDE_PLUGIN_ROOT}/config/` (present in the user's privately installed copy).
 2. The attached Claude Project docs under `claude/job-hunter/` (read with the Projects tool).
-3. If neither exists, ask the user for the missing details. Point them to `setup/index.html` in the plugin folder, which fills in and checks all three files, or offer to create the files from the `*.example.*` templates.
+3. If neither exists, ask the user for the missing details. Point them to `setup/index.html` in the plugin folder, which fills in and checks all three files and can autofill from a resume or LinkedIn, offer the job-setup skill, or offer to create the files from the `*.example.*` templates.
 
 If a file is missing details a task needs (for example no CV version for the kind of role, or no answer for a common form question), say which tab of the setup page to fill in rather than guessing.
 

@@ -63,6 +63,11 @@ pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;paddin
 .drop.over{border-color:var(--accent-2);background:var(--soft)}
 .muted{color:var(--muted)}
 details summary{cursor:pointer;font-weight:600;margin:6px 0}
+.review{margin:8px 0 0;padding-left:18px}.review li{margin:4px 0}
+.review .sub{color:var(--muted);font-size:13px}
+.howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px}
+.howto div{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13.5px}
+.howto b{display:block;margin-bottom:4px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.show{opacity:.95}
 </style>
@@ -72,15 +77,18 @@ details summary{cursor:pointer;font-weight:600;margin:6px 0}
   <div class="top">
     <h1>Job Hunter setup</h1>
     <span class="status" id="status">Nothing loaded yet. Fill in the tabs, or import your existing files.</span>
-    <button class="btn" id="btnImport">Import files</button>
+    <button class="btn" id="btnAutofill">Autofill from resume or LinkedIn</button>
+    <button class="btn" id="btnImport">Import config files</button>
     <button class="btn primary" id="btnGoExport">Review and save</button>
   </div>
   <nav role="tablist" id="tabs"></nav>
 </header>
 <main id="main"></main>
 <input type="file" id="filePick" multiple accept=".md,.json,.txt" hidden>
+<input type="file" id="autoPick" multiple accept=".pdf,.docx,.txt,.zip,.csv" hidden>
 <div class="toast" id="toast"></div>
 
+<script src="autofill.js"></script>
 <script>
 "use strict";
 /* ------------------------------------------------------------------
@@ -660,6 +668,118 @@ function renderExport(){
   ];
 }
 
+/* ------------------------------ autofill ------------------------------ */
+let pending = null;   // drafts waiting for review; not kept between visits
+
+async function handleAutofill(files){
+  if(!files.length) return;
+  if(!window.JobHunterAutofill){ toast("autofill.js did not load. Keep it next to index.html."); return; }
+  setStatus("Reading "+files.map(f=>f.name).join(", ")+"…");
+  try{
+    const drafts = await window.JobHunterAutofill.readSources(files);
+    pending = drafts; current = "profile"; render(); window.scrollTo(0,0);
+    setStatus("Check what was found, then apply it.");
+  }catch(e){
+    setStatus("Could not read that file.");
+    toast("Could not read it: "+e.message);
+  }
+}
+function autofillCard(){
+  const drop=h("div",{class:"drop"},
+    "Drop your resume (PDF, Word or text), your LinkedIn profile PDF, or your LinkedIn data export (.zip or its CSV files) here, or ",
+    h("button",{class:"btn small", onclick:()=>$("#autoPick").click()},"choose files"), ".");
+  drop.addEventListener("dragover",e=>{e.preventDefault(); drop.classList.add("over");});
+  drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+  drop.addEventListener("drop",e=>{e.preventDefault(); e.stopPropagation(); drop.classList.remove("over"); handleAutofill([...e.dataTransfer.files]);});
+  return card("Autofill from your resume or LinkedIn","Fills your contact details, roles, bullets, education, certifications, languages, skills and projects. It is read in this browser and never uploaded. You review everything before it is applied, then check each tab.",
+    drop,
+    h("div",{class:"howto"},
+      h("div",{}, h("b",{},"Resume"),"A PDF or Word file works best when it has headings such as Experience, Education and Skills."),
+      h("div",{}, h("b",{},"LinkedIn profile PDF"),"On your LinkedIn profile, click Resources (or More), then Save to PDF."),
+      h("div",{}, h("b",{},"LinkedIn data export (most accurate)"),"LinkedIn Settings, Data privacy, Get a copy of your data. Pick Positions, Profile, Education, Skills, Certifications and Languages. The zip arrives by email, usually within minutes."),
+      h("div",{}, h("b",{},"Or ask Claude"),"Say \"set up job hunter from my resume\" or \"from my LinkedIn\" and Claude drafts the files for you to review here.")));
+}
+function draftSummary(d){
+  const c=d.contact, L=[];
+  const contact=[c.name,c.email,c.phone,c.linkedin,c.github,c.address].filter(Boolean);
+  L.push(h("li",{}, h("b",{},"Contact: "), contact.length?contact.join(" · "):h("span",{class:"sub"},"nothing found")));
+  if(d.headline) L.push(h("li",{}, h("b",{},"Headline: "), d.headline));
+  if(d.summary) L.push(h("li",{}, h("b",{},"Summary: "), d.summary.slice(0,180)+(d.summary.length>180?"…":"")));
+  L.push(h("li",{}, h("b",{},`Roles (${d.jobs.length}): `), d.jobs.length? h("ul",{class:"review"}, ...d.jobs.map(j=>h("li",{}, [j.title,j.company].filter(Boolean).join(" — "), " ", h("span",{class:"sub"}, [j.loc,j.dates, j.bullets.length+" bullet"+(j.bullets.length===1?"":"s")].filter(Boolean).join(" · "))))) : h("span",{class:"sub"},"none found")));
+  if(d.education.length) L.push(h("li",{}, h("b",{},`Education (${d.education.length}): `), d.education.map(e=>[e[0],e[2]].filter(Boolean).join(", ")).join("; ")));
+  if(d.skills.length) L.push(h("li",{}, h("b",{},`Skill groups (${d.skills.length}): `), d.skills.map(s=>s[0]).join(", ")));
+  if(d.certifications.length) L.push(h("li",{}, h("b",{},`Certifications (${d.certifications.length}): `), d.certifications.join("; ")));
+  if(d.languages.length) L.push(h("li",{}, h("b",{},`Languages (${d.languages.length}): `), d.languages.join("; ")));
+  if(d.projects.length) L.push(h("li",{}, h("b",{},`Projects (${d.projects.length}): `), d.projects.map(p=>p.name).join(", ")));
+  return h("ul",{class:"review"}, ...L);
+}
+function reviewCard(){
+  const hasData = S.cv.jobs.length || S.cv.contact.name;
+  return h("div",{class:"card", style:"border-color:var(--accent-2)"},
+    h("h2",{},"Found in "+pending.map(d=>d.source).join(" and ")),
+    h("p",{class:"hint"},"Nothing has changed yet. Parsing a document is never perfect, so check the roles and bullets after applying. Only what is in your files is used."),
+    ...pending.map(draftSummary),
+    h("div",{class:"row", style:"margin-top:12px"},
+      h("button",{class:"btn primary", onclick:()=>applyDrafts("fill")}, hasData?"Add to what I have":"Apply"),
+      hasData? h("button",{class:"btn", onclick:()=>{ if(confirmRemove("your current roles, bullets and education, and replace them with these")) applyDrafts("replace"); }},"Replace my CV content") : null,
+      h("button",{class:"btn danger", onclick:()=>{pending=null; render(); setStatus("Discarded.");}},"Discard")),
+    hasData? h("p",{class:"hint", style:"margin:10px 0 0"},"\"Add to what I have\" fills empty fields and adds roles you do not have yet. \"Replace\" swaps your roles, bullets, education, certifications, languages and projects for these.") : null);
+}
+function applyDrafts(mode){
+  const stats={roles:0,bullets:0};
+  pending.forEach((d,i)=>applyDraft(d, i===0?mode:"fill", stats));
+  pending=null; save(); render();
+  toast(`Added ${stats.roles} role${stats.roles===1?"":"s"} and ${stats.bullets} bullet${stats.bullets===1?"":"s"}. Check each tab.`);
+  setStatus("Autofill applied. Go through each tab, fix anything misread, then save.");
+}
+function applyDraft(d, mode, stats){
+  const replace = mode==="replace", cv=S.cv;
+  if(d.contact.name && d.contact.name===d.contact.name.toUpperCase()) d.contact.name = titleCase(d.contact.name);
+  const setIf=(obj,k,v)=>{ if(v && (replace || !obj[k])) obj[k]=v; };
+  for(const k of ["name","email","phone","linkedin","github","address"]) setIf(cv.contact, k, k==="name"? (d.contact.name||"").toUpperCase() : d.contact[k]);
+  const url = u => u? (/^https?:/.test(u)?u:"https://"+u) : "";
+  setIf(S.answers,"Name", d.contact.name); setIf(S.answers,"Email", d.contact.email); setIf(S.answers,"Phone", d.contact.phone);
+  setIf(S.answers,"LinkedIn", url(d.contact.linkedin)); setIf(S.answers,"GitHub", url(d.contact.github));
+  setIf(S.answers,"Location", d.answers.Location || d.contact.address);
+  if(d.jobs[0] && d.jobs[0].company) setIf(S.answers,"Current or most recent employer", d.jobs[0].company);
+  setIf(S.profile,"name", [d.contact.name, d.answers.Location||""].filter(Boolean).join(", "));
+  setIf(S.profile,"linkedin", url(d.contact.linkedin)); setIf(S.profile,"contactEmail", d.contact.email);
+  if(d.skills.length) setIf(S.profile,"stack", d.skills.map(s=>s[1]).join("\n"));
+  if(d.certifications.length) setIf(S.profile,"certs", d.certifications.join("\n"));
+  if(!cv.cover_letter.signature && d.contact.name) cv.cover_letter.signature = d.contact.name;
+
+  if(replace){ cv.jobs=[]; cv.bullets=[]; cv.education=[]; cv.certifications=[]; cv.languages=[]; cv.projects=[]; cv.variants.forEach(v=>{v.jobs=[]; v.projects=[];}); }
+  const jobKeys=new Set(cv.jobs.map(j=>j.key)), bulletKeys=new Set(cv.bullets.map(b=>b.key));
+  const added=[];
+  for(const j of d.jobs){
+    const same = cv.jobs.find(x=>norm(x.title)===norm(j.title) && norm(x.company)===norm(j.company));
+    if(same) continue;
+    const key=uniqueKey(slug(j.company||j.title)||"job", jobKeys); jobKeys.add(key);
+    cv.jobs.push({key, title:j.title||"", company:j.company||"", loc:j.loc||"", dates:j.dates||""});
+    const bks=[];
+    j.bullets.forEach((t,n)=>{ const bk=uniqueKey(key+"_"+(n+1), bulletKeys); bulletKeys.add(bk); cv.bullets.push({key:bk, job:key, text:t}); bks.push(bk); });
+    added.push({key, bullets:bks}); stats.roles++; stats.bullets+=bks.length;
+  }
+  const addUnique=(arr, items, keyFn)=>{ const seen=new Set(arr.map(keyFn)); items.forEach(x=>{ if(!seen.has(keyFn(x))){ arr.push(x); seen.add(keyFn(x)); } }); };
+  addUnique(cv.education, d.education.map(e=>[e[0]||"",e[1]||"",e[2]||""]), e=>norm(e[0]+e[2]));
+  addUnique(cv.certifications, d.certifications, norm);
+  addUnique(cv.languages, d.languages, norm);
+  const projKeys=new Set(cv.projects.map(p=>p.key));
+  d.projects.forEach(p=>{ if(cv.projects.some(x=>norm(x.name)===norm(p.name))) return; const key=uniqueKey(slug(p.name)||"project", projKeys); projKeys.add(key); cv.projects.push({key, name:p.name, link:p.link, text:p.text}); });
+
+  if(!cv.variants.length){
+    cv.variants.push({name:"general", headline:d.headline||"", summary:d.summary||"", skills:d.skills.length?d.skills.map(s=>[s[0],s[1]]):[["",""]], jobs:added, projects:cv.projects.map(p=>p.key)});
+  } else {
+    // New roles go onto versions that have no roles yet (for example after "Replace").
+    cv.variants.forEach(v=>{
+      if(!v.jobs.length) v.jobs = added.map(a=>({key:a.key, bullets:a.bullets.slice()}));
+      if(!v.headline && d.headline) v.headline=d.headline;
+      if(!v.summary && d.summary) v.summary=d.summary;
+      if(!v.projects.length) v.projects=cv.projects.map(p=>p.key);
+    });
+  }
+}
+
 /* ------------------------------ render ------------------------------ */
 function renderImportCard(){
   const drop=h("div",{class:"drop"}, "Drop profile.md, answer-bank.md and cv_content.json here, or ", h("button",{class:"btn small", onclick:()=>$("#filePick").click()},"choose files"), ". You can also drop the .example files to start from the templates.");
@@ -673,16 +793,27 @@ function render(){
   const m=$("#main"); m.innerHTML="";
   const sec=h("section",{class:"on"});
   const R={profile:renderProfile,answers:renderAnswers,contact:renderContact,experience:renderExperience,bullets:renderBullets,variants:renderVariants,evidence:renderEvidence,export:renderExport}[current];
-  if(current==="profile" && !S.profile.name && !S.cv.jobs.length) sec.append(renderImportCard());
+  if(current==="profile" && pending) sec.append(reviewCard());
+  else if(current==="profile" && !S.profile.name && !S.cv.jobs.length) sec.append(autofillCard(), renderImportCard());
+  else if(current==="profile") { const d=h("details",{class:"card"}, h("summary",{},"Autofill from your resume or LinkedIn"), autofillCard()); sec.append(d); }
   sec.append(...R());
   m.append(sec);
 }
 
 $("#btnImport").addEventListener("click",()=>$("#filePick").click());
+$("#btnAutofill").addEventListener("click",()=>$("#autoPick").click());
+$("#autoPick").addEventListener("change",e=>{handleAutofill([...e.target.files]); e.target.value="";});
 $("#filePick").addEventListener("change",e=>{handleFiles([...e.target.files]); e.target.value="";});
 $("#btnGoExport").addEventListener("click",()=>{current="export"; render(); window.scrollTo(0,0);});
 document.addEventListener("dragover",e=>e.preventDefault());
-document.addEventListener("drop",e=>{ if(!e.target.closest(".drop")){ e.preventDefault(); handleFiles([...e.dataTransfer.files]); }});
+document.addEventListener("drop",e=>{ if(e.target.closest(".drop")) return; e.preventDefault(); routeFiles([...e.dataTransfer.files]); });
+// Config files go to import; resumes, LinkedIn PDFs and exports go to autofill.
+function routeFiles(files){
+  const cfg = files.filter(f=>/\.(md|json)$/i.test(f.name));
+  const auto = files.filter(f=>!/\.(md|json)$/i.test(f.name));
+  if(cfg.length) handleFiles(cfg);
+  if(auto.length) handleAutofill(auto);
+}
 if(load()) setStatus("Picked up where you left off in this browser.");
 render();
 </script>
