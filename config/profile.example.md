@@ -1,22 +1,25 @@
-# Candidate profile (copy to profile.md and fill in; profile.md is git-ignored)
+# Candidate profile (fill in with setup/index.html, or copy to profile.md and edit; profile.md is git-ignored)
 
 ## Candidate
-- Name, city. Current level and years of experience.
-- Core stack: ...
-- Strongest story: ...
-- Other highlights: ...
-- Certifications: ...
+- Name, city: 
+- Current level and years of experience: 
+- Core stack: 
+- Strongest story: 
+- Other highlights: 
+- Certifications: 
 
 ## Targets
-- Locations: ...
-- Roles: ...
-- Pay: default salary expectation, and the floor below which roles are flagged as low.
-- Skip these companies: ...
+- Locations: 
+- Roles: 
+- Pay: 
+- Skip these companies: 
+- Freshness: 
 
 ## Writing preferences
-- Any style rules for cover letters, comments and messages.
+- Style rules: 
 
 ## Links and accounts
-- Tracker: link to the tracker spreadsheet.
-- Email account to check for replies; contact email to put on applications.
-- LinkedIn profile URL.
+- Tracker: 
+- Email account to check for replies: 
+- Contact email for applications: 
+- LinkedIn profile URL: 

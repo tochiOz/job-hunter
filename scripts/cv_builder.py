@@ -3,8 +3,8 @@
 Usage:
   python3 cv_builder.py <variant> [overrides.json] [out.pdf] [--content path/to/cv_content.json]
 
-The content file holds contact details, jobs, a bullet library, CV variants, certifications,
-education and languages. See config/cv_content.example.json. By default it is read from
+The content file holds contact details, jobs, a bullet library, CV variants, projects,
+certifications, education and languages. setup/index.html edits it in a form. See config/cv_content.example.json. By default it is read from
 config/cv_content.json next to this script's parent folder.
 
 overrides.json may replace "headline", "summary", "skills" ([[group, text], ...]) or
@@ -53,6 +53,12 @@ def build(content, variant, overrides=None):
         j = jobs[key]
         out.append(f"<table class='r'><tr><td><b>{e(j['title'])} — {e(j['company'])}, {e(j['loc'])}</b></td><td class='d'>{e(j['dates'])}</td></tr></table><ul>")
         out += [f"<li>{e(t)}</li>" for t in (custom.get(key) or [lib[b] for b in bullets])]
+        out.append("</ul>")
+    proj = [content.get("projects", {}).get(k) for k in v.get("projects", [])]
+    proj = [x for x in proj if x]
+    if proj:
+        out.append("<h2>Selected Projects</h2><ul>")
+        out += [f"<li><b>{e(x['name'])}</b>" + (f" (<a href='https://{e(x['link'])}'>{e(x['link'])}</a>)" if x.get("link") else "") + f". {e(x.get('text', ''))}</li>" for x in proj]
         out.append("</ul>")
     if content.get("certifications"):
         out.append("<h2>Certifications</h2><ul>" + "".join(f"<li>{e(x)}</li>" for x in content["certifications"]) + "</ul>")

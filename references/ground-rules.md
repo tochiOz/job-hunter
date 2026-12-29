@@ -9,7 +9,11 @@ The user's details live in private files that are not in the public repo:
 Look for them in this order and use the first found:
 1. `${CLAUDE_PLUGIN_ROOT}/config/` (present in the user's privately installed copy).
 2. The attached Claude Project docs under `claude/job-hunter/` (read with the Projects tool).
-3. If neither exists, ask the user for the missing details and offer to create the files from the `*.example.*` templates.
+3. If neither exists, ask the user for the missing details. Point them to `setup/index.html` in the plugin folder, which fills in and checks all three files, or offer to create the files from the `*.example.*` templates.
+
+If a file is missing details a task needs (for example no CV version for the kind of role, or no answer for a common form question), say which tab of the setup page to fill in rather than guessing.
+
+In the answer bank, an empty answer under "Optional self-identification" means: leave the question blank, or choose the "Decline to self-identify" option when the form requires a choice. Never infer these answers.
 
 Never invent a claim that is not in these files or stated by the user in the conversation.
 

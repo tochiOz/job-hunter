@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Job Hunter setup</title>
+<style>
+:root{
+  --bg:#f6f7f9;--panel:#fff;--ink:#1c2430;--muted:#5d6878;--line:#dde2e9;--accent:#1f3864;--accent-2:#2f5597;
+  --ok:#1e7a46;--warn:#9a6200;--bad:#b3261e;--soft:#eef2f8;--radius:10px;
+  font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#12161c;--panel:#1a2029;--ink:#e6eaf0;--muted:#9aa5b4;--line:#2c3542;--accent:#8fb0ec;--accent-2:#a9c3f2;--soft:#202835;--ok:#5cc28a;--warn:#e0b050;--bad:#f08a80}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.top{max-width:1100px;margin:0 auto;padding:14px 20px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:18px;margin:0;color:var(--accent)}
+.top .status{color:var(--muted);font-size:13px;margin-right:auto}
+nav{max-width:1100px;margin:0 auto;padding:0 20px;display:flex;gap:4px;overflow-x:auto}
+nav button{border:0;background:none;padding:10px 14px;font:inherit;color:var(--muted);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+nav .count{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;line-height:18px;text-align:center}
+main{max-width:1100px;margin:0 auto;padding:20px}
+section{display:none}section.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px 20px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 4px}
+.card > p.hint{margin:0 0 14px;color:var(--muted);font-size:13.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px 16px}
+.grid .wide{grid-column:1/-1}
+label{display:block;font-size:13px;font-weight:600;margin-bottom:4px}
+label .opt{font-weight:400;color:var(--muted)}
+.field small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px 10px}
+textarea{min-height:70px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--accent-2);outline-offset:-1px}
+.invalid{border-color:var(--bad)!important}
+.btn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:7px 12px;border-radius:7px;font:inherit;font-size:14px;cursor:pointer}
+.btn:hover{border-color:var(--accent-2)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.danger{color:var(--bad)}
+.btn.small{padding:4px 9px;font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.item{border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;background:var(--soft)}
+.item-head{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.item-head strong{margin-right:auto;font-size:14px}
+.list-row{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:6px}
+.list-row.three{grid-template-columns:1.4fr 1fr 1.4fr auto}
+.list-row.two{grid-template-columns:1fr 2fr auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:16px;padding:3px 10px;font-size:13px;background:var(--panel);cursor:pointer;user-select:none}
+.chip input{width:auto;margin:0}
+.chip.on{border-color:var(--accent-2);background:var(--soft)}
+.issues{margin:0;padding-left:18px}
+.issues li{margin:3px 0}
+.issues .err{color:var(--bad)}.issues .warn{color:var(--warn)}
+.issues a{color:inherit}
+.okmsg{color:var(--ok)}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;max-height:360px;font-size:12.5px;white-space:pre-wrap}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--muted)}
+.drop.over{border-color:var(--accent-2);background:var(--soft)}
+.muted{color:var(--muted)}
+details summary{cursor:pointer;font-weight:600;margin:6px 0}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:9px 16px;border-radius:8px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:.95}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Job Hunter setup</h1>
+    <span class="status" id="status">Nothing loaded yet. Fill in the tabs, or import your existing files.</span>
+    <button class="btn" id="btnImport">Import files</button>
+    <button class="btn primary" id="btnGoExport">Review and save</button>
+  </div>
+  <nav role="tablist" id="tabs"></nav>
+</header>
+<main id="main"></main>
+<input type="file" id="filePick" multiple accept=".md,.json,.txt" hidden>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ------------------------------------------------------------------
+   Job Hunter setup page.
+   Edits the three private config files the plugin reads:
+     config/profile.md, config/answer-bank.md, config/cv_content.json
+   Everything stays in this browser. Nothing is uploaded anywhere.
+------------------------------------------------------------------- */
+
+const STORE_KEY = "jobhunter-setup-v1";
+
+/* Answer-bank questions, in the order they are written to answer-bank.md.
+   `label` is the exact text in the first column, so the skills can find it. */
+const ANSWER_FIELDS = [
+  ["Contact", [
+    ["Name", "Full legal name"],
+    ["Preferred name", "If different from your legal name"],
+    ["Email", "Email to put on applications"],
+    ["Phone", "Include country code, e.g. +1 (705) 555-0100"],
+    ["Location", "City, province/state, country"],
+    ["Address (if required)", "Only used when a form requires it"],
+    ["Postal / ZIP code", ""],
+    ["LinkedIn", "Full URL"],
+    ["GitHub", "Full URL, or N/A"],
+    ["Portfolio / website", "Full URL, or N/A"],
+    ["Current or most recent employer", ""],
+  ]],
+  ["Eligibility", [
+    ["Country of residence", ""],
+    ["Work authorization", "e.g. Citizen, permanent resident, open work permit"],
+    ["Requires sponsorship", "Yes / No, now or in the future"],
+    ["Right to work depends on a visa or permit", "Yes / No, with a one-line detail if Yes"],
+    ["Security clearance", "Hold one? Able and willing to obtain one? Citizenship or residency limits?"],
+    ["Background check consent", "Default answer when a form asks"],
+    ["Previously worked at this company", "Default: No / Not applicable"],
+    ["Relatives or close relationships at the company", "Default answer, e.g. No"],
+    ["Government official or relative of one", "Default answer, e.g. No"],
+  ]],
+  ["Availability and pay", [
+    ["Notice period / start", "e.g. Available immediately"],
+    ["Salary expectation", "Default figure and currency"],
+    ["Salary rule", "When to confirm before using the default, e.g. if the posted range is far off, or for hourly roles"],
+    ["Open to hybrid", "Yes / No, and which cities"],
+    ["Open to relocation", "Yes / No, and where"],
+    ["Comfortable with on-site days", "e.g. Toronto up to 2 days a week"],
+  ]],
+  ["Standard answers", [
+    ["Years of experience", ""],
+    ["English", "e.g. Fluent (speaking, reading, writing)"],
+    ["Other languages", ""],
+    ["How did you hear about us (default)", "e.g. LinkedIn"],
+    ["Talent pool / future roles consent", "Yes / No"],
+    ["SMS / WhatsApp updates", "Opt in / Opt out"],
+    ["Uses AI coding tools", "Only what is true for you"],
+  ]],
+  ["Optional self-identification", [
+    ["Optional diversity questions", "Default: leave blank, or Decline to self-identify where a choice is required"],
+    ["Gender (if you choose to answer)", "Leave empty to decline"],
+    ["Race / ethnicity (if you choose to answer)", "Leave empty to decline"],
+    ["Disability (if you choose to answer)", "Leave empty to decline"],
+    ["Veteran status (if you choose to answer)", "Leave empty to decline"],
+  ]],
+];
+
+const PROFILE_FIELDS = [
+  ["Candidate", [
+    ["name", "Name, city", "e.g. Ada Lovelace, Sudbury ON", false],
+    ["level", "Current level and years of experience", "e.g. Senior full-stack / backend engineer, 8 years", false],
+    ["stack", "Core stack", "Languages, frameworks, databases, cloud", true],
+    ["story", "Strongest story", "The one achievement every letter can lean on", true],
+    ["highlights", "Other highlights", "One per line", true],
+    ["certs", "Certifications", "One per line", true],
+  ]],
+  ["Targets", [
+    ["locations", "Locations", "e.g. Remote in Canada first; Ontario hybrid; Alberta", true],
+    ["roles", "Roles", "Titles to search for, and roles to skip", true],
+    ["pay", "Pay", "Default salary expectation and the floor below which roles are flagged", true],
+    ["skip", "Skip these companies", "One per line, with a reason if useful", true],
+    ["freshness", "Freshness", "e.g. Posted in the last 7 days", false],
+  ]],
+  ["Writing preferences", [
+    ["writing", "Style rules", "For cover letters, comments and messages", true],
+  ]],
+  ["Links and accounts", [
+    ["tracker", "Tracker", "Link to the tracker spreadsheet", false],
+    ["replyEmail", "Email account to check for replies", "", false],
+    ["contactEmail", "Contact email for applications", "", false],
+    ["linkedin", "LinkedIn profile URL", "", false],
+  ]],
+];
+
+const BLANK = () => ({
+  profile: {},
+  answers: {},
+  extraAnswers: [],
+  cv: {
+    contact: {name:"",address:"",phone:"",email:"",linkedin:"",github:""},
+    jobs: [],          // [{key,title,company,loc,dates}]
+    bullets: [],       // [{key,text}]
+    variants: [],      // [{name,headline,summary,skills:[[g,t]],jobs:[{key,bullets:[]}],projects:[]}]
+    projects: [],      // [{key,name,link,text}]
+    certifications: [],
+    education: [],     // [[degree,dates,school]]
+    languages: [],
+    cover_letter: {contact_line:"",signature:"",evidence:[]}  // evidence: [{key,text}]
+  }
+});
+
+let S = load() || BLANK();
+let current = "profile";
+
+/* ------------------------------ storage ------------------------------ */
+function load(){ try{ const s = localStorage.getItem(STORE_KEY); return s ? JSON.parse(s) : null; }catch(e){ return null; } }
+let saveTimer;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>{ try{ localStorage.setItem(STORE_KEY, JSON.stringify(S)); setStatus("Saved in this browser."); }catch(e){ setStatus("Could not keep a copy in this browser. Export before closing."); } }, 300);
+  refreshCounts();
+}
+function setStatus(t){ document.getElementById("status").textContent = t; }
+function toast(t){ const el=document.getElementById("toast"); el.textContent=t; el.classList.add("show"); setTimeout(()=>el.classList.remove("show"),2200); }
+
+/* ------------------------------ helpers ------------------------------ */
+const $ = (sel,root=document)=>root.querySelector(sel);
+function h(tag, attrs={}, ...kids){
+  const el = document.createElement(tag);
+  for(const [k,v] of Object.entries(attrs||{})){
+    if(v==null || v===false) continue;
+    if(k==="class") el.className=v;
+    else if(k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if(k==="value") el.value=v;
+    else el.setAttribute(k, v===true?"":v);
+  }
+  for(const k of kids.flat()){ if(k==null||k===false) continue; el.append(k.nodeType?k:document.createTextNode(String(k))); }
+  return el;
+}
+function slug(s){ return (s||"").toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"").slice(0,24); }
+function uniqueKey(base, taken){ let k=base||"item", i=2; while(taken.has(k)) k=(base||"item")+"_"+(i++); return k; }
+function field(labelText, value, onInput, opts={}){
+  const id = "f"+Math.random().toString(36).slice(2,9);
+  const ctl = opts.multiline
+    ? h("textarea",{id, placeholder:opts.placeholder||"", rows:opts.rows||3, oninput:e=>{onInput(e.target.value);}}, value||"")
+    : h("input",{id, type:opts.type||"text", placeholder:opts.placeholder||"", value:value||"", oninput:e=>{onInput(e.target.value);}});
+  if(opts.required && !value) ctl.classList.add("invalid");
+  if(opts.required) ctl.addEventListener("input", e=>e.target.classList.toggle("invalid", !e.target.value.trim()));
+  return h("div",{class:"field"+(opts.wide?" wide":"")},
+    h("label",{for:id}, labelText, opts.optional? h("span",{class:"opt"}," (optional)"):null),
+    ctl, opts.hint? h("small",{}, opts.hint):null);
+}
+function card(title, hint, ...body){ return h("div",{class:"card"}, h("h2",{},title), hint?h("p",{class:"hint"},hint):null, ...body); }
+function moveItem(arr,i,d){ const j=i+d; if(j<0||j>=arr.length) return; [arr[i],arr[j]]=[arr[j],arr[i]]; save(); render(); }
+
+/* ------------------------------ tabs ------------------------------ */
+const TABS = [
+  ["profile","Profile"],["answers","Answer bank"],["contact","CV basics"],["experience","Experience"],
+  ["bullets","Bullet library"],["variants","CV versions"],["evidence","Cover letter evidence"],["export","Review and save"]
+];
+function renderTabs(){
+  const nav = $("#tabs"); nav.innerHTML="";
+  const issues = validate();
+  for(const [id,label] of TABS){
+    const n = issues.filter(x=>x.tab===id && x.level==="err").length;
+    nav.append(h("button",{role:"tab","aria-selected":String(current===id), onclick:()=>{current=id; render(); window.scrollTo(0,0);}}, label, n?h("span",{class:"count",title:n+" to fix"},n):null));
+  }
+}
+function refreshCounts(){ renderTabs(); }
+
+/* ------------------------------ sections ------------------------------ */
+function renderProfile(){
+  const out=[];
+  for(const [group, fields] of PROFILE_FIELDS){
+    const g = h("div",{class:"grid"});
+    for(const [key,label,ph,multi] of fields){
+      g.append(field(label, S.profile[key], v=>{S.profile[key]=v; save();}, {placeholder:ph, multiline:multi, wide:multi, required: key==="name"}));
+    }
+    out.push(card(group, group==="Candidate" ? "Who you are. The skills use this to score jobs and write letters, and never claim anything that is not here." : null, g));
+  }
+  return out;
+}
+
+function renderAnswers(){
+  const out=[];
+  for(const [group, fields] of ANSWER_FIELDS){
+    const g = h("div",{class:"grid"});
+    for(const [label,hint] of fields){
+      g.append(field(label, S.answers[label], v=>{S.answers[label]=v; save();}, {hint, required: ["Name","Email","Phone","Location","Work authorization","Requires sponsorship"].includes(label)}));
+    }
+    out.push(card(group, group==="Optional self-identification" ? "Only fill these if you want them answered for you. Empty means the skill leaves the question blank, or picks \"Decline\" when the form forces a choice." : null, g));
+  }
+  const extra = h("div",{});
+  S.extraAnswers.forEach((r,i)=>{
+    extra.append(h("div",{class:"list-row two"},
+      h("input",{placeholder:"Question", value:r[0], oninput:e=>{r[0]=e.target.value; save();}}),
+      h("input",{placeholder:"Answer", value:r[1], oninput:e=>{r[1]=e.target.value; save();}}),
+      h("button",{class:"btn small danger", onclick:()=>{S.extraAnswers.splice(i,1); save(); render();}},"Remove")));
+  });
+  out.push(card("Your own questions","Questions you keep seeing that are not listed above.", extra,
+    h("button",{class:"btn small", onclick:()=>{S.extraAnswers.push(["",""]); save(); render();}},"+ Add question")));
+  return out;
+}
+
+function renderContact(){
+  const c=S.cv.contact, cl=S.cv.cover_letter;
+  const g=h("div",{class:"grid"},
+    field("Name on the CV", c.name, v=>{c.name=v; save();}, {required:true, hint:"Shown in large type at the top, e.g. ADA LOVELACE"}),
+    field("Address line", c.address, v=>{c.address=v; save();}, {placeholder:"City, Province (full address optional)"}),
+    field("Phone", c.phone, v=>{c.phone=v; save();}, {required:true}),
+    field("Email", c.email, v=>{c.email=v; save();}, {required:true, type:"email"}),
+    field("LinkedIn", c.linkedin, v=>{c.linkedin=v; save();}, {placeholder:"linkedin.com/in/your-profile", hint:"Without https://"}),
+    field("GitHub", c.github, v=>{c.github=v; save();}, {placeholder:"github.com/your-handle", optional:true}));
+  const letter=h("div",{class:"grid"},
+    field("Cover letter contact line", cl.contact_line, v=>{cl.contact_line=v; save();}, {wide:true, placeholder:"City, Province | phone | email | linkedin", hint:"Leave empty to build it from the contact details above."}),
+    field("Signature", cl.signature, v=>{cl.signature=v; save();}, {placeholder:"Your name as you sign letters"}));
+
+  const edu=h("div",{});
+  S.cv.education.forEach((r,i)=>edu.append(h("div",{class:"list-row three"},
+    h("input",{placeholder:"Degree, field", value:r[0], oninput:e=>{r[0]=e.target.value; save();}}),
+    h("input",{placeholder:"2016 – 2020", value:r[1], oninput:e=>{r[1]=e.target.value; save();}}),
+    h("input",{placeholder:"School, city", value:r[2], oninput:e=>{r[2]=e.target.value; save();}}),
+    h("button",{class:"btn small danger", onclick:()=>{S.cv.education.splice(i,1); save(); render();}},"Remove"))));
+
+  return [
+    card("Contact details","Printed at the top of every CV.", g),
+    card("Cover letter header", null, letter),
+    card("Education","Newest first.", edu, h("button",{class:"btn small", onclick:()=>{S.cv.education.push(["","",""]); save(); render();}},"+ Add education")),
+    card("Certifications","One per row, e.g. AWS Certified Cloud Practitioner — September 2024.", simpleList(S.cv.certifications,"Certification")),
+    card("Languages","e.g. English — Fluent (speaking, reading, writing).", simpleList(S.cv.languages,"Language")),
+    card("Projects","Side projects a CV version can list under Selected Projects.", renderProjects()),
+  ];
+}
+function simpleList(arr, ph){
+  const wrap=h("div",{});
+  arr.forEach((v,i)=>wrap.append(h("div",{class:"list-row"},
+    h("input",{placeholder:ph, value:v, oninput:e=>{arr[i]=e.target.value; save();}}),
+    h("button",{class:"btn small danger", onclick:()=>{arr.splice(i,1); save(); render();}},"Remove"))));
+  wrap.append(h("button",{class:"btn small", onclick:()=>{arr.push(""); save(); render();}},"+ Add"));
+  return wrap;
+}
+function renderProjects(){
+  const wrap=h("div",{});
+  S.cv.projects.forEach((p,i)=>{
+    wrap.append(h("div",{class:"item"},
+      h("div",{class:"item-head"}, h("strong",{}, p.name||"New project"), h("span",{class:"muted"},"key: "+p.key),
+        h("button",{class:"btn small danger", onclick:()=>{S.cv.projects.splice(i,1); S.cv.variants.forEach(v=>v.projects=v.projects.filter(k=>k!==p.key)); save(); render();}},"Remove")),
+      h("div",{class:"grid"},
+        field("Name", p.name, v=>{p.name=v; save();}),
+        field("Link", p.link, v=>{p.link=v; save();}, {placeholder:"github.com/you/project"}),
+        field("Description", p.text, v=>{p.text=v; save();}, {multiline:true, wide:true}))));
+  });
+  wrap.append(h("button",{class:"btn small", onclick:()=>{const taken=new Set(S.cv.projects.map(p=>p.key)); S.cv.projects.push({key:uniqueKey("project",taken),name:"",link:"",text:""}); save(); render();}},"+ Add project"));
+  return wrap;
+}
+
+function renderExperience(){
+  const wrap=h("div",{});
+  S.cv.jobs.forEach((j,i)=>{
+    const used = S.cv.bullets.filter(b=>b.job===j.key).length;
+    wrap.append(h("div",{class:"item"},
+      h("div",{class:"item-head"},
+        h("strong",{}, (j.title||"New role")+(j.company?" — "+j.company:"")),
+        h("span",{class:"muted"}, used+" bullet"+(used===1?"":"s")),
+        h("button",{class:"btn small", title:"Move up", onclick:()=>moveItem(S.cv.jobs,i,-1)},"↑"),
+        h("button",{class:"btn small", title:"Move down", onclick:()=>moveItem(S.cv.jobs,i,1)},"↓"),
+        h("button",{class:"btn small danger", onclick:()=>{ if(!confirmRemove(j.title||"this role")) return; S.cv.jobs.splice(i,1); S.cv.variants.forEach(v=>v.jobs=v.jobs.filter(x=>x.key!==j.key)); save(); render();}},"Remove")),
+      h("div",{class:"grid"},
+        field("Job title", j.title, v=>{j.title=v; save();}, {required:true}),
+        field("Company", j.company, v=>{j.company=v; save();}, {required:true}),
+        field("Location", j.loc, v=>{j.loc=v; save();}, {placeholder:"City, Province or Remote"}),
+        field("Dates", j.dates, v=>{j.dates=v; save();}, {placeholder:"Sept 2021 – Dec 2023"}),
+        field("Key", j.key, v=>{renameJobKey(j, v);}, {hint:"Short id used by CV versions. Letters, numbers and _ only."}))));
+  });
+  return [card("Experience","Newest first. This order is the order on your CV.", wrap,
+    h("button",{class:"btn small", onclick:()=>{const taken=new Set(S.cv.jobs.map(j=>j.key)); S.cv.jobs.unshift({key:uniqueKey("job",taken),title:"",company:"",loc:"",dates:""}); save(); render();}},"+ Add role at the top"))];
+}
+function confirmRemove(what){ try{ return window.confirm("Remove "+what+"?"); }catch(e){ return true; } }
+function renameJobKey(j, raw){
+  const nk = slug(raw) || j.key;
+  if(nk===j.key) return;
+  if(S.cv.jobs.some(x=>x!==j && x.key===nk)){ toast("That key is already used."); return; }
+  S.cv.bullets.forEach(b=>{ if(b.job===j.key) b.job=nk; });
+  S.cv.variants.forEach(v=>v.jobs.forEach(x=>{ if(x.key===j.key) x.key=nk; }));
+  j.key=nk; save();
+}
+
+function renderBullets(){
+  const wrap=h("div",{});
+  const jobOpts = [["","(not tied to a role)"], ...S.cv.jobs.map(j=>[j.key,(j.title||j.key)+(j.company?" — "+j.company:"")])];
+  const groups = [...S.cv.jobs.map(j=>j.key), ""];
+  for(const g of groups){
+    const items = S.cv.bullets.filter(b=>(b.job||"")===g);
+    if(!items.length && g!=="") continue;
+    const job = S.cv.jobs.find(j=>j.key===g);
+    wrap.append(h("h3",{style:"font-size:14px;margin:14px 0 8px"}, job? (job.title+" — "+job.company) : "Not tied to a role"));
+    for(const b of items){
+      const ta = h("textarea",{rows:2, oninput:e=>{b.text=e.target.value; save();}}, b.text);
+      wrap.append(h("div",{class:"item"},
+        h("div",{class:"item-head"},
+          h("strong",{class:"muted", style:"font-weight:500"},"key: "+b.key),
+          h("select",{style:"width:auto", onchange:e=>{b.job=e.target.value; save(); render();}}, ...jobOpts.map(([v,t])=>h("option",{value:v, selected:(b.job||"")===v},t))),
+          h("button",{class:"btn small danger", onclick:()=>{S.cv.bullets.splice(S.cv.bullets.indexOf(b),1); S.cv.variants.forEach(v=>v.jobs.forEach(x=>x.bullets=x.bullets.filter(k=>k!==b.key))); save(); render();}},"Remove")),
+        ta));
+    }
+  }
+  const addRow=h("div",{class:"row"},
+    h("select",{id:"newBulletJob", style:"width:auto"}, ...jobOpts.map(([v,t])=>h("option",{value:v},t))),
+    h("button",{class:"btn small", onclick:()=>{
+      const job=$("#newBulletJob").value; const taken=new Set(S.cv.bullets.map(b=>b.key));
+      S.cv.bullets.push({key:uniqueKey((job||"b")+"_"+(S.cv.bullets.filter(b=>b.job===job).length+1),taken), job, text:""}); save(); render();
+    }},"+ Add bullet"));
+  return [card("Bullet library","Every achievement you might put on a CV, written once. Each CV version picks bullets from here. Write only what you actually did, with real numbers.", wrap, addRow)];
+}
+
+function renderVariants(){
+  const out=[];
+  S.cv.variants.forEach((v,vi)=>{
+    const skills=h("div",{});
+    v.skills.forEach((r,i)=>skills.append(h("div",{class:"list-row two"},
+      h("input",{placeholder:"Group, e.g. Backend", value:r[0], oninput:e=>{r[0]=e.target.value; save();}}),
+      h("input",{placeholder:"Node.js, TypeScript, Java", value:r[1], oninput:e=>{r[1]=e.target.value; save();}}),
+      h("button",{class:"btn small danger", onclick:()=>{v.skills.splice(i,1); save(); render();}},"Remove"))));
+    skills.append(h("button",{class:"btn small", onclick:()=>{v.skills.push(["",""]); save(); render();}},"+ Add skill group"));
+
+    const jobsBox=h("div",{});
+    for(const j of S.cv.jobs){
+      const entry = v.jobs.find(x=>x.key===j.key);
+      const pool = S.cv.bullets.filter(b=>b.job===j.key);
+      const head = h("label",{class:"chip"+(entry?" on":""), style:"font-weight:600"},
+        h("input",{type:"checkbox", checked:!!entry, onchange:e=>{
+          if(e.target.checked){ v.jobs.push({key:j.key, bullets:pool.map(b=>b.key)}); v.jobs.sort((a,b)=>S.cv.jobs.findIndex(x=>x.key===a.key)-S.cv.jobs.findIndex(x=>x.key===b.key)); }
+          else v.jobs=v.jobs.filter(x=>x.key!==j.key);
+          save(); render();
+        }}), (j.title||j.key)+(j.company?" — "+j.company:""));
+      const chips=h("div",{class:"chips", style:"margin:6px 0 12px 22px"});
+      if(entry){
+        if(!pool.length) chips.append(h("span",{class:"muted"},"No bullets for this role yet. Add some in the Bullet library."));
+        for(const b of pool){
+          const on = entry.bullets.includes(b.key);
+          chips.append(h("label",{class:"chip"+(on?" on":""), title:b.text},
+            h("input",{type:"checkbox", checked:on, onchange:e=>{
+              if(e.target.checked){ entry.bullets.push(b.key); entry.bullets.sort((a,c)=>pool.findIndex(x=>x.key===a)-pool.findIndex(x=>x.key===c)); }
+              else entry.bullets=entry.bullets.filter(k=>k!==b.key);
+              save(); render();
+            }}), (b.text||b.key).slice(0,60)+((b.text||"").length>60?"…":"")));
+        }
+      }
+      jobsBox.append(head, chips);
+    }
+    const projBox=h("div",{class:"chips"});
+    for(const p of S.cv.projects){
+      const on=v.projects.includes(p.key);
+      projBox.append(h("label",{class:"chip"+(on?" on":"")}, h("input",{type:"checkbox", checked:on, onchange:e=>{ if(e.target.checked) v.projects.push(p.key); else v.projects=v.projects.filter(k=>k!==p.key); save(); render(); }}), p.name||p.key));
+    }
+    if(!S.cv.projects.length) projBox.append(h("span",{class:"muted"},"No projects yet. Add them under CV basics."));
+
+    out.push(h("div",{class:"card"},
+      h("div",{class:"item-head"}, h("h2",{style:"margin:0;margin-right:auto"},"CV version: "+(v.name||"unnamed")),
+        h("button",{class:"btn small", onclick:()=>{const c=JSON.parse(JSON.stringify(v)); c.name=uniqueKey(v.name+"_copy", new Set(S.cv.variants.map(x=>x.name))); S.cv.variants.push(c); save(); render();}},"Duplicate"),
+        h("button",{class:"btn small danger", onclick:()=>{ if(!confirmRemove("the "+v.name+" version")) return; S.cv.variants.splice(vi,1); save(); render();}},"Remove")),
+      h("div",{class:"grid"},
+        field("Version name", v.name, val=>{const n=slug(val); if(n && !S.cv.variants.some(x=>x!==v&&x.name===n)){ v.name=n; save(); }}, {required:true, hint:"Used on the command line, e.g. backend, fullstack, ai"}),
+        field("Headline", v.headline, val=>{v.headline=val; save();}, {wide:true, required:true, placeholder:"Senior Software Engineer | Backend & Integrations | Node.js, TypeScript"}),
+        field("Professional summary", v.summary, val=>{v.summary=val; save();}, {multiline:true, rows:5, wide:true, required:true})),
+      h("h3",{style:"font-size:14px;margin:14px 0 6px"},"Technical skills"), skills,
+      h("h3",{style:"font-size:14px;margin:14px 0 6px"},"Roles and bullets on this version"), jobsBox,
+      h("h3",{style:"font-size:14px;margin:6px 0 6px"},"Projects on this version"), projBox));
+  });
+  out.unshift(card("CV versions","One version per kind of role you apply for. The apply skill starts from the closest version and tailors it to each posting.",
+    h("button",{class:"btn small", onclick:()=>{const taken=new Set(S.cv.variants.map(v=>v.name)); S.cv.variants.push({name:uniqueKey(S.cv.variants.length?"version":"backend",taken),headline:"",summary:"",skills:[["",""]],jobs:S.cv.jobs.map(j=>({key:j.key,bullets:S.cv.bullets.filter(b=>b.job===j.key).map(b=>b.key)})),projects:[]}); save(); render();}},"+ Add CV version")));
+  return out;
+}
+
+function renderEvidence(){
+  const wrap=h("div",{});
+  S.cv.cover_letter.evidence.forEach((e,i)=>wrap.append(h("div",{class:"item"},
+    h("div",{class:"item-head"},
+      h("input",{style:"max-width:220px", value:e.key, placeholder:"theme, e.g. integrations", oninput:ev=>{e.key=slug(ev.target.value)||e.key; save();}}),
+      h("span",{class:"muted", style:"margin-right:auto"},""),
+      h("button",{class:"btn small danger", onclick:()=>{S.cv.cover_letter.evidence.splice(i,1); save(); render();}},"Remove")),
+    h("textarea",{rows:3, oninput:ev=>{e.text=ev.target.value; save();}}, e.text))));
+  return [card("Cover letter evidence","Ready-made, true sentences grouped by theme (integrations, leadership, payments, testing...). Letters are built only from these, so write them in the first person, the way you would say them.", wrap,
+    h("button",{class:"btn small", onclick:()=>{const taken=new Set(S.cv.cover_letter.evidence.map(e=>e.key)); S.cv.cover_letter.evidence.push({key:uniqueKey("theme",taken),text:""}); save(); render();}},"+ Add evidence"))];
+}
+
+/* ------------------------------ validation ------------------------------ */
+function validate(){
+  const I=[]; const err=(tab,msg)=>I.push({tab,level:"err",msg}); const warn=(tab,msg)=>I.push({tab,level:"warn",msg});
+  if(!S.profile.name) err("profile","Profile: add your name and city.");
+  for(const k of ["Name","Email","Phone","Location","Work authorization","Requires sponsorship"]) if(!(S.answers[k]||"").trim()) err("answers",`Answer bank: "${k}" is empty.`);
+  const c=S.cv.contact;
+  for(const [k,l] of [["name","name"],["phone","phone"],["email","email"]]) if(!c[k]) err("contact",`CV basics: contact ${l} is empty.`);
+  if(c.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email)) err("contact","CV basics: the email does not look valid.");
+  if(!S.cv.jobs.length) err("experience","Experience: add at least one role.");
+  S.cv.jobs.forEach(j=>{ if(!j.title||!j.company) err("experience",`Experience: a role is missing its title or company (${j.key}).`); });
+  const bkeys=new Set(S.cv.bullets.map(b=>b.key));
+  S.cv.bullets.forEach(b=>{ if(!b.text.trim()) warn("bullets",`Bullet library: "${b.key}" is empty and will be left out.`); });
+  if(!S.cv.variants.length) err("variants","CV versions: add at least one version.");
+  S.cv.variants.forEach(v=>{
+    if(!v.headline) err("variants",`CV version "${v.name}": add a headline.`);
+    if(!v.summary) err("variants",`CV version "${v.name}": add a summary.`);
+    if(!v.jobs.length) err("variants",`CV version "${v.name}": pick at least one role.`);
+    v.jobs.forEach(x=>{ if(!x.bullets.length) warn("variants",`CV version "${v.name}": ${x.key} has no bullets selected.`); x.bullets.forEach(k=>{ if(!bkeys.has(k)) err("variants",`CV version "${v.name}": bullet "${k}" no longer exists.`); }); });
+  });
+  if(!S.cv.cover_letter.evidence.filter(e=>e.text.trim()).length) warn("evidence","Cover letter evidence: none yet, so letters will have little to draw on.");
+  if(!S.profile.tracker) warn("profile","Profile: no tracker link, so jobs cannot be added to a tracker.");
+  return I;
+}
+
+/* ------------------------------ file generation ------------------------------ */
+function md(s){ return (s||"").replace(/\|/g,"\\|").replace(/\r?\n+/g,"<br>").trim(); }
+function bulletLines(v){ return (v||"").split(/\r?\n/).map(x=>x.replace(/^\s*[-*]\s*/,"").trim()).filter(Boolean); }
+
+function buildProfile(){
+  const p=S.profile, L=[];
+  L.push("# Candidate profile","","Written by setup/index.html. Edit it there, or by hand.","");
+  for(const [group, fields] of PROFILE_FIELDS){
+    L.push("## "+group);
+    for(const [key,label] of fields){
+      const val=(p[key]||"").trim();
+      if(!val){ L.push(`- ${label}: `); continue; }
+      const lines=bulletLines(val);
+      if(lines.length>1){ L.push(`- ${label}:`); lines.forEach(x=>L.push(`  - ${x}`)); }
+      else L.push(`- ${label}: ${lines[0]}`);
+    }
+    L.push("");
+  }
+  return L.join("\n");
+}
+function buildAnswers(){
+  const L=["# Application answer bank","","Default answers for application forms. A question that is not listed here, or a role where the default does not fit, is asked before submitting. Empty self-identification answers mean: leave blank, or choose Decline when the form requires a choice.",""];
+  for(const [group, fields] of ANSWER_FIELDS){
+    L.push("## "+group,"","| Question | Answer |","|---|---|");
+    for(const [label] of fields) L.push(`| ${md(label)} | ${md(S.answers[label])} |`);
+    L.push("");
+  }
+  const extra=S.extraAnswers.filter(r=>r[0].trim());
+  if(extra.length){ L.push("## Other questions","","| Question | Answer |","|---|---|"); extra.forEach(r=>L.push(`| ${md(r[0])} | ${md(r[1])} |`)); L.push(""); }
+  return L.join("\n");
+}
+function buildCv(){
+  const c=S.cv, out={};
+  out.contact={...c.contact};
+  out.jobs={}; c.jobs.forEach(j=>out.jobs[j.key]={title:j.title,company:j.company,loc:j.loc,dates:j.dates});
+  out.bullets={}; c.bullets.filter(b=>b.text.trim()).forEach(b=>out.bullets[b.key]=b.text.trim());
+  out.variants={};
+  c.variants.forEach(v=>{
+    out.variants[v.name]={headline:v.headline, summary:v.summary,
+      skills:v.skills.filter(r=>r[0].trim()||r[1].trim()),
+      jobs:v.jobs.map(x=>[x.key, x.bullets.filter(k=>out.bullets[k])]),
+      projects:v.projects.slice()};
+  });
+  out.certifications=c.certifications.filter(x=>x.trim());
+  out.education=c.education.filter(r=>r.some(x=>x.trim()));
+  out.languages=c.languages.filter(x=>x.trim());
+  const ct=c.contact;
+  out.cover_letter={
+    contact_line: c.cover_letter.contact_line || [ct.address, ct.phone, ct.email, ct.linkedin].filter(Boolean).join(" | "),
+    signature: c.cover_letter.signature || titleCase(ct.name),
+    evidence: Object.fromEntries(c.cover_letter.evidence.filter(e=>e.text.trim()).map(e=>[e.key,e.text.trim()]))
+  };
+  out.projects={}; c.projects.forEach(p=>out.projects[p.key]={name:p.name,link:p.link,text:p.text});
+  return JSON.stringify(out,null,1)+"\n";
+}
+function titleCase(s){ return (s||"").toLowerCase().replace(/\b\w/g,m=>m.toUpperCase()); }
+
+/* ------------------------------ importing ------------------------------ */
+function importCv(obj){
+  const c=BLANK().cv;
+  Object.assign(c.contact, obj.contact||{});
+  const jobs=obj.jobs||{};
+  c.jobs=Object.entries(jobs).map(([key,j])=>({key, title:j.title||"", company:j.company||"", loc:j.loc||"", dates:j.dates||""}));
+  // Work out which role each bullet belongs to from the variants that use it.
+  const owner={};
+  for(const v of Object.values(obj.variants||{})) for(const [jk,bs] of (v.jobs||[])) for(const b of bs) owner[b]=owner[b]||jk;
+  c.bullets=Object.entries(obj.bullets||{}).map(([key,text])=>({key, text, job: owner[key] || ""}));
+  c.variants=Object.entries(obj.variants||{}).map(([name,v])=>({name, headline:v.headline||"", summary:v.summary||"", skills:(v.skills||[]).map(r=>[r[0]||"",r[1]||""]), jobs:(v.jobs||[]).map(([key,bs])=>({key,bullets:bs.slice()})), projects:(v.projects||[]).slice()}));
+  c.projects=Object.entries(obj.projects||{}).map(([key,p])=>({key,name:p.name||"",link:p.link||"",text:p.text||""}));
+  c.certifications=(obj.certifications||[]).slice();
+  c.education=(obj.education||[]).map(r=>[r[0]||"",r[1]||"",r[2]||""]);
+  c.languages=(obj.languages||[]).slice();
+  const cl=obj.cover_letter||{};
+  c.cover_letter={contact_line:cl.contact_line||"", signature:cl.signature||"", evidence:Object.entries(cl.evidence||{}).map(([key,text])=>({key,text}))};
+  S.cv=c;
+}
+function importAnswers(text){
+  const known=new Map(); ANSWER_FIELDS.forEach(([,f])=>f.forEach(([l])=>known.set(norm(l),l)));
+  const aliases={ "address": "Address (if required)", "notice period / start": "Notice period / start", "notice period": "Notice period / start", "start date": "Notice period / start", "years": "Years of experience", "most recent employer": "Current or most recent employer", "current employer": "Current or most recent employer" };
+  let n=0;
+  for(const line of text.split(/\r?\n/)){
+    const m=line.match(/^\|\s*(.+?)\s*\|\s*(.*?)\s*\|\s*$/); if(!m) continue;
+    const q=m[1].replace(/\\\|/g,"|"), a=m[2].replace(/\\\|/g,"|").replace(/<br>/g,"\n");
+    if(/^-+$/.test(q.replace(/:/g,"")) || /^question$/i.test(q)) continue;
+    const key = known.get(norm(q)) || aliases[norm(q)];
+    if(key){ S.answers[key]=a; n++; }
+    else if(q){ const ex=S.extraAnswers.find(r=>norm(r[0])===norm(q)); if(ex) ex[1]=a; else S.extraAnswers.push([q,a]); n++; }
+  }
+  return n;
+}
+function importProfile(text){
+  const map=new Map(); PROFILE_FIELDS.forEach(([,f])=>f.forEach(([key,label])=>map.set(norm(label),key)));
+  const aliases={"tracker":"tracker","linkedin":"linkedin","linkedin profile":"linkedin","pay":"pay","locations":"locations","roles":"roles","core stack":"stack","strongest story":"story","certifications":"certs","other highlights":"highlights","skip these companies":"skip","skip":"skip","name, city":"name","freshness":"freshness",
+    "gmail account for checking replies":"replyEmail","email account for replies":"replyEmail","email to check for replies":"replyEmail","contact email":"contactEmail","contact email on applications":"contactEmail"};
+  const lookup=lab=>{ const k=norm(lab).replace(/\s*\(.*?\)\s*/g," ").trim(); return map.get(k)||aliases[k]||Object.entries(aliases).find(([a])=>k.startsWith(a))?.[1]; };
+  let curKey=null, n=0, section="";
+  for(const raw of text.split(/\r?\n/)){
+    const line=raw.replace(/\s+$/,"");
+    const hm=line.match(/^##\s+(.*)/); if(hm){ section=norm(hm[1]); curKey=null; continue; }
+    const top=line.match(/^-\s+([^:]{2,70}):\s*(.*)$/);
+    if(top){
+      const key=lookup(top[1]);
+      if(key){
+        curKey=key; let val=top[2].trim();
+        // "Gmail account for checking replies: a@x.com. Contact email on applications: b@y.com."
+        if(key==="replyEmail"){ const m2=val.match(/^(.*?)[.;]\s*(contact email[^:]*):\s*(.*)$/i); if(m2){ val=m2[1].trim(); S.profile.contactEmail=m2[3].replace(/\.$/,"").trim(); } }
+        S.profile[key]=val.replace(/\.$/, val.includes("http")?"":"."); n++; continue;
+      }
+      if(section.startsWith("writing")){ S.profile.writing=((S.profile.writing||"")+"\n"+line.replace(/^-\s+/,"")).trim(); curKey=null; continue; }
+      curKey=null; continue;
+    }
+    const sub=line.match(/^\s{2,}-\s+(.*)$/);
+    if(sub && curKey){ S.profile[curKey]=((S.profile[curKey]||"")+"\n"+sub[1]).trim(); continue; }
+    const plain=line.match(/^-\s+(.*)$/);
+    if(plain && section.startsWith("writing")){ S.profile.writing=((S.profile.writing||"")+"\n"+plain[1]).trim(); continue; }
+    if(plain && section.startsWith("candidate")){
+      // An unlabeled first line is usually "Name, city. Level and years."
+      if(!S.profile.name){ const m3=plain[1].match(/^(.*?)\.\s+(.*)$/); S.profile.name=(m3?m3[1]:plain[1]).trim(); if(m3) S.profile.level=m3[2].trim(); n++; }
+      else if(!(S.profile.highlights||"").includes(plain[1])) S.profile.highlights=((S.profile.highlights||"")+"\n"+plain[1]).trim();
+    }
+  }
+  return n;
+}
+function norm(s){ return (s||"").toLowerCase().replace(/\*\*/g,"").replace(/\s+/g," ").trim(); }
+
+async function handleFiles(files){
+  const done=[];
+  for(const f of files){
+    let text; try{ text=await f.text(); }catch(e){ continue; }
+    try{
+      if(/\.json$/i.test(f.name) || /^\s*\{/.test(text)){ importCv(JSON.parse(text)); done.push(f.name); }
+      else if(/answer/i.test(f.name) || /\|\s*Question\s*\|/i.test(text)){ importAnswers(text); done.push(f.name); }
+      else { importProfile(text); done.push(f.name); }
+    }catch(e){ toast("Could not read "+f.name+": "+e.message); }
+  }
+  if(done.length){ save(); render(); toast("Imported "+done.join(", ")); setStatus("Imported "+done.join(", ")+". Check each tab, then save."); }
+}
+
+/* ------------------------------ export tab ------------------------------ */
+function download(name, text, type){
+  const a=h("a",{href:URL.createObjectURL(new Blob([text],{type})), download:name}); document.body.append(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500);
+}
+async function saveToFolder(){
+  if(!window.showDirectoryPicker){ toast("This browser cannot write to a folder. Use the download buttons instead."); return; }
+  try{
+    let dir=await window.showDirectoryPicker({mode:"readwrite"});
+    if(dir.name!=="config"){ try{ dir=await dir.getDirectoryHandle("config",{create:true}); }catch(e){} }
+    for(const [name,text] of [["profile.md",buildProfile()],["answer-bank.md",buildAnswers()],["cv_content.json",buildCv()]]){
+      const fh=await dir.getFileHandle(name,{create:true}); const w=await fh.createWritable(); await w.write(text); await w.close();
+    }
+    toast("Saved to the "+dir.name+" folder."); setStatus("Saved profile.md, answer-bank.md and cv_content.json to the "+dir.name+" folder.");
+  }catch(e){ if(e && e.name!=="AbortError") toast("Could not save: "+e.message); }
+}
+function renderExport(){
+  const issues=validate(), errs=issues.filter(i=>i.level==="err"), warns=issues.filter(i=>i.level==="warn");
+  const list = issues.length
+    ? h("ul",{class:"issues"}, ...issues.map(i=>h("li",{class:i.level}, h("a",{href:"#", onclick:e=>{e.preventDefault(); current=i.tab; render();}}, i.msg))))
+    : h("p",{class:"okmsg"},"Everything the skills need is filled in.");
+  const files=[["profile.md",buildProfile,"text/markdown"],["answer-bank.md",buildAnswers,"text/markdown"],["cv_content.json",buildCv,"application/json"]];
+  return [
+    card("Check", errs.length? `${errs.length} thing${errs.length>1?"s":""} to fix before the skills can use these files${warns.length?`, and ${warns.length} suggestion${warns.length>1?"s":""}`:""}.` : (warns.length?"Ready to save, with a few suggestions.":null), list),
+    card("Save your files","Put all three in the plugin's config folder (they are git-ignored), or keep them as docs in your Claude Project under claude/job-hunter/.",
+      h("div",{class:"row"},
+        h("button",{class:"btn primary", onclick:saveToFolder},"Save to plugin folder…"),
+        ...files.map(([n,f,t])=>h("button",{class:"btn", onclick:()=>download(n,f(),t)},"Download "+n))),
+      h("p",{class:"hint muted", style:"margin:10px 0 0;font-size:13px"},"\"Save to plugin folder\" works in Chrome and Edge: pick the job-hunter folder or its config folder. Other browsers: download the files and move them into config/.")),
+    card("Preview", null, ...files.map(([n,f])=>h("details",{}, h("summary",{},n), h("pre",{}, f())))),
+    card("Start over","Clears everything this page has kept in this browser. Your saved files are not touched.",
+      h("button",{class:"btn danger", onclick:()=>{ if(!confirmRemove("everything on this page")) return; S=BLANK(); try{localStorage.removeItem(STORE_KEY);}catch(e){} render(); setStatus("Cleared."); }},"Clear this page")),
+  ];
+}
+
+/* ------------------------------ render ------------------------------ */
+function renderImportCard(){
+  const drop=h("div",{class:"drop"}, "Drop profile.md, answer-bank.md and cv_content.json here, or ", h("button",{class:"btn small", onclick:()=>$("#filePick").click()},"choose files"), ". You can also drop the .example files to start from the templates.");
+  drop.addEventListener("dragover",e=>{e.preventDefault(); drop.classList.add("over");});
+  drop.addEventListener("dragleave",()=>drop.classList.remove("over"));
+  drop.addEventListener("drop",e=>{e.preventDefault(); drop.classList.remove("over"); handleFiles([...e.dataTransfer.files]);});
+  return card("Already have config files?", null, drop);
+}
+function render(){
+  renderTabs();
+  const m=$("#main"); m.innerHTML="";
+  const sec=h("section",{class:"on"});
+  const R={profile:renderProfile,answers:renderAnswers,contact:renderContact,experience:renderExperience,bullets:renderBullets,variants:renderVariants,evidence:renderEvidence,export:renderExport}[current];
+  if(current==="profile" && !S.profile.name && !S.cv.jobs.length) sec.append(renderImportCard());
+  sec.append(...R());
+  m.append(sec);
+}
+
+$("#btnImport").addEventListener("click",()=>$("#filePick").click());
+$("#filePick").addEventListener("change",e=>{handleFiles([...e.target.files]); e.target.value="";});
+$("#btnGoExport").addEventListener("click",()=>{current="export"; render(); window.scrollTo(0,0);});
+document.addEventListener("dragover",e=>e.preventDefault());
+document.addEventListener("drop",e=>{ if(!e.target.closest(".drop")){ e.preventDefault(); handleFiles([...e.dataTransfer.files]); }});
+if(load()) setStatus("Picked up where you left off in this browser.");
+render();
+</script>
+</body>
+</html>

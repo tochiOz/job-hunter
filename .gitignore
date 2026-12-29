@@ -5,6 +5,7 @@ config/cv_content.json
 # generated files
 *.pdf
 *.html
+!setup/index.html
 *.png
 __pycache__/
 .DS_Store
