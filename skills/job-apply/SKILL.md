@@ -11,6 +11,8 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/ground-rules.md` and the profile it point
 ## 1. Read the posting
 Open the posting and extract: title, company, location rule, pay, years asked, required skills, nice-to-haves, and the 4 to 6 core responsibilities. Note the application platform (Greenhouse, Lever, Ashby, Workday, company form, LinkedIn Easy Apply).
 
+Before filling the form, read `config/answer-bank.md`. Empty optional answers and technologies missing from its "Years by technology" table are questions for the user, not guesses (see references/ground-rules.md).
+
 ## 2. Tailor the CV
 1. Find `cv_content.json` as described in ground-rules.md and copy it, `${CLAUDE_PLUGIN_ROOT}/scripts/cv_builder.py` and `${CLAUDE_PLUGIN_ROOT}/scripts/cover_letter.py` to the working directory. Pick the closest variant listed under `variants` (for example `backend`, `fullstack`, `ai`).
 2. Write an overrides JSON in the working directory with:

@@ -41,6 +41,9 @@
       "j1_tests"
      ]
     ]
+   ],
+   "projects": [
+    "project1"
    ]
   }
  },
@@ -62,6 +65,13 @@
   "signature": "Your Name",
   "evidence": {
    "integrations": "At Example Corp I built ..."
+  }
+ },
+ "projects": {
+  "project1": {
+   "name": "your-project",
+   "link": "github.com/your-handle/your-project",
+   "text": "What it does and what it is built with."
   }
  }
 }
