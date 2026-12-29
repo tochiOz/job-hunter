@@ -1,6 +1,6 @@
 ---
 name: job-network
-description: Find people on LinkedIn who work at companies the user applied to, engage with their recent posts, and draft connection requests for the user's approval. Use when the user says "network with Cardata", "find people at X", "networking for today", "who should I connect with", or after an application is submitted.
+description: Find people on LinkedIn who work at companies the user applied to, engage with their recent posts, and draft connection requests for the user's approval. Use when the user says "network with Acme", "find people at X", "networking for today", "who should I connect with", or after an application is submitted.
 ---
 
 # Network with staff at target companies

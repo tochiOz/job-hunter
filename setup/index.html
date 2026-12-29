@@ -148,7 +148,7 @@ const ANSWER_FIELDS = [
     ["Accept the posted salary range", "Default answer when a form asks, e.g. Yes if the range is at or above my default"],
     ["Open to hybrid", "Yes / No, and which cities"],
     ["Maximum office days per week", "e.g. 2"],
-    ["Cities you would commute to", "e.g. Sudbury; Toronto occasionally"],
+    ["Cities you would commute to", "e.g. Halifax; Toronto occasionally"],
     ["Comfortable with on-site days", "e.g. Toronto up to 2 days a week"],
     ["Open to relocation", "Yes / No, and where"],
     ["Need relocation assistance", "Yes / No"],
@@ -183,7 +183,7 @@ const ANSWER_FIELDS = [
 
 const PROFILE_FIELDS = [
   ["Candidate", [
-    ["name", "Name, city", "e.g. Ada Lovelace, Sudbury ON", false],
+    ["name", "Name, city", "e.g. Ada Lovelace, Halifax NS", false],
     ["level", "Current level and years of experience", "e.g. Senior full-stack / backend engineer, 8 years", false],
     ["stack", "Core stack", "Languages, frameworks, databases, cloud", true],
     ["story", "Strongest story", "The one achievement every letter can lean on", true],
@@ -191,9 +191,11 @@ const PROFILE_FIELDS = [
     ["certs", "Certifications", "One per line", true],
   ]],
   ["Targets", [
+    ["market", "Market", "Country or region you are searching in, and its currency, e.g. Canada, CAD", false],
     ["locations", "Locations", "e.g. Remote in Canada first; Ontario hybrid; Alberta", true],
     ["roles", "Roles", "Titles to search for, and roles to skip", true],
-    ["pay", "Pay", "Default salary expectation and the floor below which roles are flagged", true],
+    ["pay", "Pay", "Target and floor in your currency, e.g. Target 140,000; floor 120,000 or $70/hr. Roles below the floor are flagged", true],
+    ["boards", "Extra job boards", "Boards for your market or field, one per line (optional)", true],
     ["skip", "Skip these companies", "One per line, with a reason if useful", true],
     ["freshness", "Freshness", "e.g. Posted in the last 7 days", false],
   ]],
@@ -205,6 +207,7 @@ const PROFILE_FIELDS = [
     ["replyEmail", "Email account to check for replies", "", false],
     ["contactEmail", "Contact email for applications", "", false],
     ["linkedin", "LinkedIn profile URL", "", false],
+    ["records", "Application records folder", "Where each application's posting, answers and files are kept (optional; default applications/ in the plugin folder)", false],
   ]],
 ];
 

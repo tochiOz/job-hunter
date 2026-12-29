@@ -1,14 +1,15 @@
-# Tochi Job Hunter
+# Job Hunter
 
-A Claude plugin that runs a daily job search: it finds and scores roles, tailors your CV and cover letter to each posting, fills applications after you approve them, networks with people at the companies you apply to, and tracks replies from email and LinkedIn.
+A Claude plugin that runs a daily job search: it finds and scores roles, tailors your CV and cover letter to each posting, fills applications after you approve them, keeps a record of everything you sent, prepares you for interviews, networks with people at the companies you apply to, and tracks replies from email and LinkedIn.
 
-Built for the Canadian tech market, but the search sources, scoring and profile are all editable.
+Nothing about you is built in. Your market, roles, stack, pay, job boards and answers all come from your own config, which you fill in once with the setup page and which never leaves your machine or your Claude Project.
 
 ## Skills
 | Skill | Say something like | What it does |
 |---|---|---|
-| job-search | "find jobs", "morning search" | Searches LinkedIn, Canadian boards and company hiring sites, scores about 10 roles, adds them to your tracker and shows the top 5 |
-| job-apply | "apply to 1 and 3" | Tailors your CV and cover letter to the posting, fills the form from your answer bank, submits after your OK, updates the tracker |
+| job-search | "find jobs", "morning search" | Searches LinkedIn, the boards for your market and company hiring sites, scores about 10 roles, adds them to your tracker and shows the top 5 |
+| job-apply | "apply to 1 and 3" | Tailors your CV and cover letter to the posting, fills the form from your answer bank, submits after your OK, saves an application record and updates the tracker |
+| job-interview-prep | "prep me for the Acme interview" | Builds a prep pack from what you actually sent (CV version, letter, answers, salary figure), with company and interviewer research, likely questions with answers from your real experience, and questions to ask; runs mock interviews and debriefs |
 | job-network | "network with Acme" | Finds 2 to 3 people at a company you applied to, suggests posts to engage with, drafts connection notes for approval |
 | job-inbox | "any replies?" | Checks email and LinkedIn for responses, updates the tracker, drafts follow-ups and interview replies |
 | job-weekly-review | "weekly job review" | Weekly numbers, what is working, and lines for a LinkedIn update |
@@ -31,12 +32,19 @@ Every application, comment and message waits for your approval. LinkedIn activit
 2. Create a tracker spreadsheet with columns Company, Role, Status, Next step, Last activity, Deadline, Location, Pay, Fit, Link, Notes, and put its link in the Profile tab (or `config/profile.md`).
 3. Install the plugin in Claude (see below). Claude needs a browser it can drive (the Claude desktop app's built-in browser or Claude in Chrome) signed in to LinkedIn, plus an email connector for the inbox skill.
 
+## Application records
+Every application gets its own folder under `applications/` (or the folder you name in your profile): the posting text, the CV and cover letter sent, every answer given on the form, essays, the salary figure and a timeline of replies and interviews. Postings often disappear before the interview; the record keeps what you need to stay consistent, and gives the weekly review real numbers by CV version. `applications/` is git-ignored.
+
+    python3 scripts/app_record.py list
+    python3 scripts/app_record.py show acme
+
 Instead of keeping the files in the config folder, you can keep the three files as docs in a Claude Project under `claude/job-hunter/`; the skills look there too.
 
 ## Install
 From GitHub in Claude Code:
 
-    /plugin install tochi-job-hunter --marketplace <your-github-user>/tochi-job-hunter
+    /plugin marketplace add <github-user>/job-hunter
+    /plugin install job-hunter@job-hunter
 
 Or zip the folder (with your filled-in config) as a `.plugin` file and add it in the Claude app.
 
@@ -49,12 +57,15 @@ Python 3 and [wkhtmltopdf](https://wkhtmltopdf.org) are required.
 
 `overrides.json` can replace `headline`, `summary`, `skills` or per-job `bullets` for one application. A CV version can list `projects` keys to print a Selected Projects section. `letter.json` holds `company`, optional `greeting` and a list of `paragraphs`.
 
+`scripts/app_record.py` creates and updates application records (`--help` lists the commands).
+
 ## Project layout
 ```
 .claude-plugin/   plugin and marketplace manifests
-skills/           the six skills
+skills/           the seven skills
 references/       ground rules, search sources and scoring rubric
-scripts/          CV and cover letter generators
+scripts/          CV and cover letter generators, application records
+applications/     your private application records (git-ignored)
 config/           your private profile, answer bank and CV content (examples committed, real files ignored)
 setup/            setup page that fills in and checks the config files, with resume and LinkedIn autofill (vendor/ holds Mozilla's pdf.js, Apache 2.0)
 ```

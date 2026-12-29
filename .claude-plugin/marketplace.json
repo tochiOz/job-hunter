@@ -1,11 +1,13 @@
 {
-  "name": "tochi-job-hunter",
-  "owner": { "name": "Tochukwu Ozurumba" },
+  "name": "job-hunter",
+  "owner": {
+    "name": "Tochukwu Ozurumba"
+  },
   "plugins": [
     {
-      "name": "tochi-job-hunter",
+      "name": "job-hunter",
       "source": "./",
-      "description": "Daily Canadian job search, tailored CVs and cover letters, approved applications, LinkedIn networking and reply tracking."
+      "description": "Daily job search scored against your own profile, tailored CVs and cover letters, approved applications, interview prep, LinkedIn networking and reply tracking."
     }
   ]
 }

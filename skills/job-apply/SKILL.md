@@ -11,6 +11,8 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/ground-rules.md` and the profile it point
 ## 1. Read the posting
 Open the posting and extract: title, company, location rule, pay, years asked, required skills, nice-to-haves, and the 4 to 6 core responsibilities. Note the application platform (Greenhouse, Lever, Ashby, Workday, company form, LinkedIn Easy Apply).
 
+Create the application record now: save the posting text (title, company, location, pay, requirements, responsibilities, full description) to `posting.txt` and run `python3 ${CLAUDE_PLUGIN_ROOT}/scripts/app_record.py --records <records folder> new --company ... --role ... --link ... --platform ... --location ... --pay ... --posting posting.txt` (records folder: see ground-rules.md). Set `posting.requirements` and `posting.responsibilities` with `app_record.py set`, separating items with semicolons. Postings often disappear before the interview, so this copy matters.
+
 Before filling the form, read `config/answer-bank.md`. Empty optional answers and technologies missing from its "Years by technology" table are questions for the user, not guesses (see references/ground-rules.md).
 
 ## 2. Tailor the CV
@@ -31,9 +33,11 @@ If the form accepts one, write 4 to 5 short paragraphs: an opening tied to the r
 3. Fill every field. For custom dropdowns, click the field, type a distinctive part of the option and press Enter, then confirm with a screenshot.
 4. Collect any question not covered by the answer bank and ask the user with AskUserQuestion, listing the exact options shown on the form.
 5. Take screenshots of the filled form top to bottom and check every answer.
+6. Log every answer as it will be submitted with `app_record.py answer <id> "<question>" "<answer>" --source bank|user|written` (bank: from the answer bank; user: the user gave it for this form; written: drafted for this form). Save long answers and essays with `app_record.py essay`. Log the salary figure with `set <id> salary_asked=...` and the CV version with `set <id> cv_variant=...`.
 
 ## 5. Submit and record
 1. Submit only after the user's approval. Confirm the confirmation page or message.
-2. Update the tracker row: Status "Applied", next step "Wait; network with team; follow up in about 10 days", last activity today. Add the row if missing.
-3. Send the user the final CV and cover letter PDFs with SendUserFile, and offer to start networking at that company with the job-network skill.
-4. If the user gave a new standing answer, offer to add it to the answer bank.
+2. Copy the files sent into the record (`app_record.py file <id> Resume_<Company>.pdf --kind cv`, and `--kind cover_letter`), set `status=Applied`, and add an event with the confirmation (for example "Confirmation page shown" or "Confirmation email received").
+3. Update the tracker row: Status "Applied", next step "Wait; network with team; follow up in about 10 days", last activity today. Add the row if missing.
+4. Send the user the final CV and cover letter PDFs with SendUserFile, and offer to start networking at that company with the job-network skill.
+5. If the user gave a new standing answer, offer to add it to the answer bank.

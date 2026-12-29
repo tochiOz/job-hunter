@@ -2,7 +2,7 @@
 
 ## Personal config
 The user's details live in private files that are not in the public repo:
-- `config/profile.md`: who they are, target roles, locations, pay floor, companies to skip, tracker link, email accounts.
+- `config/profile.md`: who they are, market, target roles, locations, pay target and floor, extra job boards, companies to skip, tracker link, email accounts, application records folder.
 - `config/answer-bank.md`: default answers for application forms.
 - `config/cv_content.json`: CV content, variants, bullet library and cover-letter evidence.
 
@@ -29,6 +29,16 @@ Never invent a claim that is not in these files or stated by the user in the con
 5. Writing done for the user (cover letters, comments, messages, posts) must read naturally. Run it through the humanizer skill if available, and follow any writing preferences in `config/profile.md`.
 6. Never enter passwords, government IDs or financial details. If a site needs sign-in, ask the user to sign in.
 7. Applications and LinkedIn actions need the user's computer on with the Claude desktop app open; do those steps with the user present. Search, scoring and email checks can run unattended.
+
+## Application records
+Every application gets a record folder holding the posting text, the CV and cover letter sent, every form answer, essays and a timeline of what happened next. The job-apply skill writes it and the job-interview-prep, job-inbox and job-weekly-review skills read it. Use `${CLAUDE_PLUGIN_ROOT}/scripts/app_record.py` to create and update records (run it with `--help`).
+
+The records folder is the first that applies:
+1. The folder named under "Application records folder" in the profile.
+2. `${CLAUDE_PLUGIN_ROOT}/applications/` when the config files are in `${CLAUDE_PLUGIN_ROOT}/config/`.
+3. Otherwise ask the user where to keep them, and suggest a folder on their computer. If no folder can be written (for example config lives only in a Claude Project), save `record.md` as a Project doc under `claude/job-hunter/applications/<folder name>.md` and send the PDFs to the user.
+
+Records hold personal data. Never commit them or put them anywhere public; `applications/` is git-ignored.
 
 ## Tracker
 The tracker is a spreadsheet whose link is in `config/profile.md`. Expected columns on the "Applications" sheet: A Company, B Role, C Status, D Next step, E Last activity, F Deadline, G Location, H Pay, I Fit, J Link, K Notes. Status options: To apply, Applied, Under review, Interviewing, Offer / invite, Not advanced, Declined. For a Claude Sheet, use the Claude Docs tools (guide topic.sheets first) and always read before writing.
